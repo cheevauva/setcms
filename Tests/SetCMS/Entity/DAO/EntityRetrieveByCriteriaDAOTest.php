@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\SetCMS\Entity\DAO;
 
 use Psr\Container\ContainerInterface;
+use SetCMS\UUID;
 use SetCMS\Entity\Entity;
 use SetCMS\Database\DatabaseQueryBuilder;
 use SetCMS\Entity\DAO\EntityRetrieveByCriteriaDAO;
@@ -12,157 +13,127 @@ use SetCMS\Entity\Exception\EntityExpectOneButReceivedTooMuchException;
 use SetCMS\Entity\Exception\EntityNotFoundException;
 use SetCMS\Entity\Exception\EntitiesNotFoundException;
 
-class EntityRetrieveByCriteriaDAOTest extends \Tests\TestEasy
-{   
-    public static array $rows;
-    
+class EntityRetrieveByCriteriaDAOTest extends \Tests\TestEasyWithQb
+{
+
+    /**
+     * @var Entity[]
+     */
+    public static array $entities;
+
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        
-        self::$rows = [];
+
+        self::$entities = [];
     }
 
-    public function testFindManyByCriteriaDAOFoundRows(): void
+    #[\Override]
+    public function testMain(): void
     {
-        self::$rows = [
-            $this->prepareRow(),
-            $this->prepareRow(),
+        $unit = EntityRetrieveByCriteriaDAO::new(self::$container);
+        $unit->limit = 10;
+        $unit->offset = 10;
+        $unit->id = new UUID('774f3d03-8f46-4247-8489-1f9100fcba06');
+        $unit->sortIdAsc = true;
+        $unit->serve();
+
+        self::assertEquals('SELECT t.* FROM table t WHERE id = :id ORDER BY id ASC LIMIT 10 OFFSET 10', self::$qb?->getSQL());
+        self::assertEquals([
+            'id' => '774f3d03-8f46-4247-8489-1f9100fcba06',
+        ], self::$qb?->getParameters());
+    }
+
+    public function testEntityRetrieveByCriteriaDAOWithEntities(): void
+    {
+        self::$entities = [
+            new Entity,
+            new Entity,
         ];
 
-        $findMany = EntityRetrieveByCriteriaDAO::new(self::$container);
-        $findMany->expectOne = false;
-        $findMany->allowEmptyResult = true;
-        $findMany->serve();
+        $unit = EntityRetrieveByCriteriaDAO::new(self::$container);
+        $unit->serve();
 
-        self::assertNotEmpty($findMany->entities);
-        self::assertCount(2, $findMany->entities);
-        self::assertInstanceOf(Entity::class, $findMany->entities[0]);
-        self::assertInstanceOf(Entity::class, $findMany->entities[1]);
+        self::assertNotEmpty($unit->entities);
+        self::assertCount(2, $unit->entities);
+        self::assertInstanceOf(Entity::class, $unit->entities[0]);
+        self::assertInstanceOf(Entity::class, $unit->entities[1]);
+        self::assertEquals($unit->entities, $unit->entitiesNotEmpty);
     }
 
-    public function testFindManyByCriteriaDAONotFound(): void
+    public function testEntityRetrieveByCriteriaDAOWithoutEntities(): void
     {
-        $findMany = EntityRetrieveByCriteriaDAO::new(self::$container);
-        $findMany->expectOne = false;
-        $findMany->allowEmptyResult = true;
-        $findMany->serve();
+        self::$entities = [];
 
-        self::assertEmpty($findMany->entities);
+        $unit = EntityRetrieveByCriteriaDAO::new(self::$container);
+        $unit->serve();
+
+        self::assertEmpty($unit->entities);
+        self::assertEmpty($unit->entityOrNull);
+        self::assertEmpty($unit->entityOneOrNull);
     }
 
-    public function testFindOneByCriteriaDAOEmpty(): void
+    public function testEntityRetrieveByCriteriaDAOWithOneEntity(): void
     {
-        $findOne = EntityRetrieveByCriteriaDAO::new(self::$container);
-        $findOne->expectOne = true;
-        $findOne->allowEmptyResult = true;
-        $findOne->serve();
-
-        self::assertEmpty($findOne->entityOrNull);
-    }
-
-    public function testFindOneByCriteriaDAOFindOneRow(): void
-    {
-        self::$rows = [
-            $this->prepareRow(),
+        self::$entities = [
+            new Entity,
         ];
 
-        $findOne = EntityRetrieveByCriteriaDAO::new(self::$container);
-        $findOne->expectOne = true;
-        $findOne->allowEmptyResult = true;
-        $findOne->serve();
+        $unit = EntityRetrieveByCriteriaDAO::new(self::$container);
+        $unit->serve();
 
-        self::assertNotEmpty($findOne->entity);
-        self::assertInstanceOf(Entity::class, $findOne->entity);
+        self::assertCount(1, $unit->entities);
+        self::assertCount(1, $unit->entitiesNotEmpty);
+        self::assertNotEmpty($unit->entity);
+        self::assertNotEmpty($unit->entityOrNull);
+        self::assertNotEmpty($unit->entityOne);
+        self::assertNotEmpty($unit->entityOneOrNull);
     }
 
-    public function testFindOneByCriteriaDAOFindTooMuchRows(): void
+    public function testExpectOneButReceivedTooMuch(): void
     {
         $this->expectException(EntityExpectOneButReceivedTooMuchException::class);
 
-        self::$rows = [
-            $this->prepareRow(),
-            $this->prepareRow(),
+        self::$entities = [
+            new Entity,
+            new Entity,
         ];
 
         $findOne = EntityRetrieveByCriteriaDAO::new(self::$container);
-        $findOne->expectOne = true;
-        $findOne->allowEmptyResult = true;
         $findOne->serve();
+
+        $entity = $findOne->entityOne;
     }
 
-    public function testGetOneByCriteriaDAONotFound(): void
+    public function testExpectOneButNotFound(): void
     {
         $this->expectException(EntityNotFoundException::class);
 
         $getOne = EntityRetrieveByCriteriaDAO::new(self::$container);
-        $getOne->expectOne = true;
-        $getOne->allowEmptyResult = false;
         $getOne->serve();
+
+        $entity = $getOne->entityOne;
     }
 
-    public function testGetManyByCriteriaDAONotFound(): void
+    public function testExpectOneOrMoreButNotFound(): void
+    {
+        $this->expectException(EntityNotFoundException::class);
+
+        $getOne = EntityRetrieveByCriteriaDAO::new(self::$container);
+        $getOne->serve();
+
+        $entity = $getOne->entity;
+    }
+
+    public function testExpectManyButNotFound(): void
     {
         $this->expectException(EntitiesNotFoundException::class);
 
         $getMany = EntityRetrieveByCriteriaDAO::new(self::$container);
-        $getMany->expectOne = false;
-        $getMany->allowEmptyResult = false;
-        $getMany->serve();
-    }
-
-    public function testGetManyByCriteriaDAOFoundRows(): void
-    {
-        self::$rows = [
-            $this->prepareRow(),
-            $this->prepareRow(),
-        ];
-
-        $getMany = EntityRetrieveByCriteriaDAO::new(self::$container);
-        $getMany->expectOne = false;
-        $getMany->allowEmptyResult = false;
         $getMany->serve();
 
-        self::assertNotEmpty($getMany->entities);
-        self::assertCount(2, $getMany->entities);
-        self::assertInstanceOf(Entity::class, $getMany->entities[0]);
-        self::assertInstanceOf(Entity::class, $getMany->entities[1]);
-    }
-
-    public function testGetOneByCriteriaDAOFoundOneRow(): void
-    {
-        self::$rows = [
-            $this->prepareRow(),
-        ];
-
-        $getOne = EntityRetrieveByCriteriaDAO::new(self::$container);
-        $getOne->expectOne = true;
-        $getOne->allowEmptyResult = false;
-        $getOne->serve();
-
-        self::assertNotEmpty($getOne->entity);
-        self::assertInstanceOf(Entity::class, $getOne->entity);
-    }
-
-    public function testGetOneByCriteriaDAOFoundTooMuchRows(): void
-    {
-        $this->expectException(EntityExpectOneButReceivedTooMuchException::class);
-
-        self::$rows = [
-            $this->prepareRow(),
-            $this->prepareRow(),
-        ];
-
-        $getOne = EntityRetrieveByCriteriaDAO::new(self::$container);
-        $getOne->expectOne = true;
-        $getOne->allowEmptyResult = false;
-        $getOne->serve();
-    }
-
-    protected function prepareRow(): array
-    {
-        return [];
+        $entities = $getMany->entitiesNotEmpty;
     }
 
     #[\Override]
@@ -188,15 +159,17 @@ class EntityRetrieveByCriteriaDAOTest extends \Tests\TestEasy
                 #[\Override]
                 protected function createQb(): DatabaseQueryBuilder
                 {
-                    parent::createQb();
+                    EntityRetrieveByCriteriaDAOTest::$qb = parent::createQb();
 
                     return $this->db()->createQueryBuilder()->select('1');
                 }
 
                 #[\Override]
-                protected function rows(): array
+                public function serve(): void
                 {
-                    return EntityRetrieveByCriteriaDAOTest::$rows;
+                    parent::serve();
+
+                    $this->entities = EntityRetrieveByCriteriaDAOTest::$entities;
                 }
             },
         ];

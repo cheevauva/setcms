@@ -23,15 +23,13 @@ class PostMenuActionsByRequestServant extends \Module\Menu\MenuAction\Servant\Me
         $retrieveBySlug = PostRetrieveManyByCriteriaDAO::new($this);
         $retrieveBySlug->slug = $slug;
         $retrieveBySlug->limit = 1;
-        $retrieveBySlug->allowEmptyResult = false;
-        $retrieveBySlug->expectOne = true;
         $retrieveBySlug->serve();
 
         $editAction = $this->menuAction();
         $editAction->label = 'Редактировать пост';
         $editAction->route = 'AdminPostEdit';
         $editAction->params = [
-            'id' => $retrieveBySlug->entity->id->uuid,
+            'id' => $retrieveBySlug->entityOne->id->uuid,
         ];
     }
 

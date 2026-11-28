@@ -6,7 +6,6 @@ namespace Module\UserResetToken\Servant;
 
 use Module\UserResetToken\Servant\UserResetTokenSendToUserServant;
 use Module\User\DAO\UserRetrieveManyByCriteriaDAO;
-use Module\User\Entity\UserEntity;
 
 class UserResetTokenSendToEmailServant extends \UUA\Servant
 {
@@ -20,16 +19,14 @@ class UserResetTokenSendToEmailServant extends \UUA\Servant
         $retrieveUser = UserRetrieveManyByCriteriaDAO::new($this);
         $retrieveUser->email = $this->email;
         $retrieveUser->limit = 1;
-        $retrieveUser->expectOne = true;
-        $retrieveUser->allowEmptyResult = true;
         $retrieveUser->serve();
 
-        if (empty($retrieveUser->entityOrNull)) {
+        if (empty($retrieveUser->entityOneOrNull)) {
             return;
         }
 
         $sendToUser = UserResetTokenSendToUserServant::new($this);
-        $sendToUser->user = UserEntity::as($retrieveUser->entity);
+        $sendToUser->user = $retrieveUser->entityOne;
         $sendToUser->serve();
 
         $this->success = true;

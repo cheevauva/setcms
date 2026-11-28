@@ -42,8 +42,6 @@ class EmailPrivateUpdateController extends ControllerViaPSR7
 
         if ($object instanceof EmailRetrieveManyByCriteriaDAO) {
             $object->id = $this->newEntity->id;
-            $object->expectOne = true;
-            $object->allowEmptyResult = false;
             $object->limit = 1;
         }
 
@@ -63,7 +61,7 @@ class EmailPrivateUpdateController extends ControllerViaPSR7
         parent::from($object);
 
         if ($object instanceof EmailRetrieveManyByCriteriaDAO) {
-            $this->entity = $object->entity;
+            $this->entity = $object->entityOne;
         }
 
         if ($object instanceof EmailFromRequestMapper) {

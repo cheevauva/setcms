@@ -21,11 +21,9 @@ class UserLoginServant extends \UUA\Servant
         $retriveUser = UserRetrieveManyByCriteriaDAO::new($this);
         $retriveUser->limit = 1;
         $retriveUser->email = $this->email;
-        $retriveUser->expectOne = true;
-        $retriveUser->allowEmptyResult = false;
         $retriveUser->serve();
 
-        $this->user = UserEntity::as($retriveUser->entity);
+        $this->user = $retriveUser->entityOne;
 
         if (!password_verify($this->password, $this->user->password)) {
             throw new UserIncorrectPasswordException;

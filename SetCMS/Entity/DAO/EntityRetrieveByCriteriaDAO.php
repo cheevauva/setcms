@@ -20,9 +20,6 @@ abstract class EntityRetrieveByCriteriaDAO extends \UUA\DAO
 
     use \UUA\Traits\WrappingTrait;
 
-    public bool $expectOne = false;
-    public bool $allowEmptyResult = true;
-    //
     public ?int $limit = null;
     public int $offset = 0;
     public UUID $id;
@@ -34,19 +31,44 @@ abstract class EntityRetrieveByCriteriaDAO extends \UUA\DAO
     protected array $criteria = [];
 
     /**
+     * @var T[]
+     */
+    public array $entities;
+
+    /**
      * @var T
      */
-    public protected(set) Entity $entity;
+    public Entity $entity {
+        get => $this->entities[0] ?? throw $this->entityNotFoundException();
+    }
 
     /**
      * @var T|null
      */
-    public protected(set) ?Entity $entityOrNull = null;
+    public ?Entity $entityOrNull {
+        get => $this->entities[0] ?? null;
+    }
+
+    /**
+     * @var T
+     */
+    public Entity $entityOne {
+        get => count($this->entities) > 1 ? throw $this->entityExpectOneButReceivedTooMuchException() : ($this->entities[0] ?? throw $this->entityNotFoundException());
+    }
+
+    /**
+     * @var T|null
+     */
+    public ?Entity $entityOneOrNull {
+        get => count($this->entities) > 1 ? throw $this->entityExpectOneButReceivedTooMuchException() : $this->entities[0] ?? null;
+    }
 
     /**
      * @var T[]
      */
-    public protected(set) array $entities;
+    public array $entitiesNotEmpty {
+        get => empty($this->entities) ? throw $this->entitiesNotFoundException() : $this->entities;
+    }
 
     protected function entitiesNotFoundException(): \Throwable
     {
@@ -66,39 +88,15 @@ abstract class EntityRetrieveByCriteriaDAO extends \UUA\DAO
     #[\Override]
     protected function run(): void
     {
-        $rows = $this->rows();
-
-        $this->checkRows($rows);
-        $this->entities = array_map($this->rowToEntity(...), $rows);
-        $this->entities ? $this->entity = $this->entityOrNull = $this->entities[0] : null;
+        $this->entities = array_map($this->rowToEntity(...), $this->rows());
     }
-    
+
     /**
      * @return array<int,array<string, mixed>>
      */
     protected function rows(): array
     {
         return $this->createQb()->fetchAllAssociative();
-    }
-
-    /**
-     * @param array<int,array<string, mixed>> $rows
-     * @return void
-     */
-    protected function checkRows(array $rows): void
-    {
-        if ($this->expectOne) {
-            if (count($rows) > 1) {
-                throw new EntityExpectOneButReceivedTooMuchException();
-            }
-            if (empty($rows) && !$this->allowEmptyResult) {
-                throw new EntityNotFoundException();
-            }
-        } else {
-            if (empty($rows) && !$this->allowEmptyResult) {
-                throw new EntitiesNotFoundException;
-            }
-        }
     }
 
     /**

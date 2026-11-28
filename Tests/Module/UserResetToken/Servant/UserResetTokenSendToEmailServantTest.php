@@ -17,23 +17,44 @@ use Module\UserResetToken\Entity\UserResetTokenEntity;
 class UserResetTokenSendToEmailServantTest extends \Tests\TestEasy
 {
 
-    public static ?UserEntity $user;
+    /**
+     * @var UserEntity[]
+     */
+    public static array $users;
+    public static UserResetTokenEntity $userResetToken;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
 
-        self::$user = null;
+        self::$users = [];
+        self::$env['EMAIL_ADDRESS_FOR_SENDING_SERVICE_MESSAGES'] = '';
+
+        $user = self::$users[] = new UserEntity;
+
+        $userResetToken = self::$userResetToken = new UserResetTokenEntity();
+        $userResetToken->userId = $user->id;
     }
 
-    public function testNotExistUser(): void
+    public function testExistUser(): void
     {
         $sendToEmail = UserResetTokenSendToEmailServant::new(self::$container);
         $sendToEmail->email = 'admin1@admin';
         $sendToEmail->serve();
 
-        self::assertEmpty($sendToEmail->success);
+        self::assertTrue($sendToEmail->success);
+    }
+
+    public function testNotExistUser(): void
+    {
+        self::$users = [];
+
+        $sendToEmail = UserResetTokenSendToEmailServant::new(self::$container);
+        $sendToEmail->email = 'admin1@admin';
+        $sendToEmail->serve();
+
+        self::assertFalse($sendToEmail->success);
     }
 
     #[\Override]
@@ -45,7 +66,7 @@ class UserResetTokenSendToEmailServantTest extends \Tests\TestEasy
                 #[\Override]
                 protected function run(): void
                 {
-                    $this->entityOrNull = UserResetTokenSendToEmailServantTest::$user;
+                    $this->entities = UserResetTokenSendToEmailServantTest::$users;
                 }
             },
             UserResetTokenSendToUserServant::class => fn() => new class($c) extends UserResetTokenSendToUserServant {
@@ -53,7 +74,7 @@ class UserResetTokenSendToEmailServantTest extends \Tests\TestEasy
                 #[\Override]
                 protected function run(): void
                 {
-                    $this->userResetToken = new UserResetTokenEntity();
+                    $this->userResetToken = UserResetTokenSendToEmailServantTest::$userResetToken;
                 }
             },
         ];

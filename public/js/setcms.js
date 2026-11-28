@@ -47,6 +47,8 @@ jQuery().ready(function () {
                 updatedCookie += "=" + optionValue;
             }
         }
+        
+        console.log(updatedCookie);
 
         document.cookie = updatedCookie;
     }
@@ -238,7 +240,6 @@ jQuery().ready(function () {
                     window.location.href = $form.attr('setcms-redirect').interpolate(data.data);
                     return;
                 }
-
 
                 $.each(data.messages, function (index, msg) {
                     var message = msg.message || null;

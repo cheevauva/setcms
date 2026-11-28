@@ -22,8 +22,6 @@ class UserRegistrationServant extends \UUA\Servant
     {
         $userByEmail = UserRetrieveManyByCriteriaDAO::new($this);
         $userByEmail->limit = 1;
-        $userByEmail->allowEmptyResult = true;
-        $userByEmail->expectOne = true;
         $userByEmail->email = $this->email;
         $userByEmail->serve();
 

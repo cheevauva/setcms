@@ -8,6 +8,9 @@ class RootContextDTO extends \UUA\DTO
 {
 
     public string $path;
+
+    /**
+     * @var array<mixed, mixed>
+     */
     public array $queryParams = [];
-    
 }

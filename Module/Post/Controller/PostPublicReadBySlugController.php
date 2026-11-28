@@ -41,8 +41,6 @@ class PostPublicReadBySlugController extends ControllerViaPSR7
         if ($object instanceof PostRetrieveManyByCriteriaDAO) {
             $object->slug = $this->slug;
             $object->limit = 1;
-            $object->expectOne = true;
-            $object->allowEmptyResult = false;
         }
 
         if ($object instanceof PostPublicReadBySlugView) {
@@ -56,7 +54,7 @@ class PostPublicReadBySlugController extends ControllerViaPSR7
         parent::from($object);
 
         if ($object instanceof PostRetrieveManyByCriteriaDAO) {
-            $this->entity = $object->entity;
+            $this->entity = $object->entityOne;
         }
 
         if ($object instanceof PostSlugFromRequestMapper) {

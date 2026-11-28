@@ -41,9 +41,7 @@ class TemplatePrivateReadController extends ControllerViaPSR7
 
         if ($object instanceof TemplateRetrieveManyByCriteriaDAO) {
             $object->id = $this->id;
-            $object->expectOne = true;
             $object->limit = 1;
-            $object->allowEmptyResult = false;
         }
 
         if ($object instanceof TemplatePrivateReadView) {
@@ -57,7 +55,7 @@ class TemplatePrivateReadController extends ControllerViaPSR7
         parent::from($object);
 
         if ($object instanceof TemplateRetrieveManyByCriteriaDAO) {
-            $this->entity = $object->entity;
+            $this->entity = $object->entityOne;
         }
         
         if ($object instanceof RequestToIdMapper) {

@@ -59,6 +59,10 @@ class MiddlewareExceptionHandler implements MiddlewareInterface, \UUA\ContainerC
         }
     }
 
+    /**
+     * @param object $object
+     * @return array<string>
+     */
     protected function getParents(object $object): array
     {
         return array_unique([

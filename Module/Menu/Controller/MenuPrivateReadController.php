@@ -40,8 +40,6 @@ class MenuPrivateReadController extends \SetCMS\Controller\ControllerViaPSR7
 
         if ($object instanceof MenuRetrieveManyByCriteriaDAO) {
             $object->id = $this->id;
-            $object->expectOne = true;
-            $object->allowEmptyResult = false;
             $object->limit = 1;
         }
 
@@ -56,7 +54,7 @@ class MenuPrivateReadController extends \SetCMS\Controller\ControllerViaPSR7
         parent::from($object);
 
         if ($object instanceof MenuRetrieveManyByCriteriaDAO) {
-            $this->entity = $object->entity;
+            $this->entity = $object->entityOne;
         }
 
         if ($object instanceof RequestToIdMapper) {

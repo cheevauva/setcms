@@ -24,13 +24,11 @@ abstract class EntityGetByIdServant extends \UUA\Servant
     protected function run(): void
     {
         $getById = $this->manyByCriteria();
-        $getById->allowEmptyResult = false;
-        $getById->expectOne = true;
         $getById->id = $this->id;
         $getById->limit = 1;
         $getById->serve();
 
-        $this->entity = $getById->entity;
+        $this->entity = $getById->entityOne;
     }
 
     /**

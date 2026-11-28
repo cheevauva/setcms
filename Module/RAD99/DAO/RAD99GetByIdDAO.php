@@ -18,12 +18,10 @@ class RAD99GetByIdDAO extends \UUA\DAO
     protected function run(): void
     {
         $getOne = RAD99RetrieveByCriteriaDAO::new($this);
-        $getOne->expectOne = true;
-        $getOne->allowEmptyResult = false;
         $getOne->id = $this->id;
         $getOne->deleted = false;
         $getOne->serve();
 
-        $this->entity = $getOne->entity;
+        $this->entity = $getOne->entityOne;
     }
 }

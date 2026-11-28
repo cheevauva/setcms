@@ -23,6 +23,7 @@ class UserResetTokenSendToUserServant extends \UUA\Servant
     protected bool $isRefreshExistsToken;
     protected int $tokenExpiredSeconds;
     protected string $addressFromSending;
+    public protected(set) EmailEntity $email;
 
     #[\Override]
     protected function init(): void
@@ -41,8 +42,6 @@ class UserResetTokenSendToUserServant extends \UUA\Servant
         if ($this->isRefreshExistsToken) {
             $getByUserId = UserResetTokenRetrieveManyByCriteriaDAO::new($this);
             $getByUserId->userId = $user->id;
-            $getByUserId->expectOne = true;
-            $getByUserId->allowEmptyResult = true;
             $getByUserId->limit = 1;
             $getByUserId->serve();
 
@@ -60,7 +59,7 @@ class UserResetTokenSendToUserServant extends \UUA\Servant
         $template->user = $user;
         $template->serve();
 
-        $email = new EmailEntity();
+        $email = $this->email =  new EmailEntity();
         $email->subject = $template->templateRendered->title;
         $email->body = $template->templateRendered->content;
         $email->to = $user->email;

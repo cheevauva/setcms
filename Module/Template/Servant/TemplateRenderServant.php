@@ -73,10 +73,8 @@ abstract class TemplateRenderServant extends \UUA\Servant
         $templateByAlias = TemplateRetrieveManyByCriteriaDAO::new($this);
         $templateByAlias->slug = $this->slug;
         $templateByAlias->limit = 1;
-        $templateByAlias->expectOne = true;
-        $templateByAlias->allowEmptyResult = false;
         $templateByAlias->serve();
 
-        return $templateByAlias->entity;
+        return $templateByAlias->entityOne;
     }
 }

@@ -41,9 +41,7 @@ class EmailPrivateReadController extends ControllerViaPSR7
 
         if ($object instanceof EmailRetrieveManyByCriteriaDAO) {
             $object->id = $this->id;
-            $object->expectOne = true;
             $object->limit = 1;
-            $object->allowEmptyResult = false;
         }
 
         if ($object instanceof EmailPrivateReadView) {
@@ -57,7 +55,7 @@ class EmailPrivateReadController extends ControllerViaPSR7
         parent::from($object);
 
         if ($object instanceof EmailRetrieveManyByCriteriaDAO) {
-            $this->entity = $object->entity;
+            $this->entity = $object->entityOne;
         }
 
         if ($object instanceof RequestToIdMapper) {

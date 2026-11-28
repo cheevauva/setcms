@@ -17,12 +17,10 @@ class PageGetBySlugDAO extends \UUA\DAO
     protected function run(): void
     {
         $getBySlug = PageRetrieveByCriteriaDAO::new($this);
-        $getBySlug->expectOne = true;
-        $getBySlug->allowEmptyResult = false;
         $getBySlug->slug = $this->slug;
         $getBySlug->limit = 1;
         $getBySlug->serve();
 
-        $this->entity = $getBySlug->entity;
+        $this->entity = $getBySlug->entityOne;
     }
 }

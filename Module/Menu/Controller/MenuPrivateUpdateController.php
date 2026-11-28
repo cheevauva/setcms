@@ -35,20 +35,6 @@ class MenuPrivateUpdateController extends \SetCMS\Controller\ControllerViaPSR7
     }
 
     #[\Override]
-    public function from(object $object): void
-    {
-        parent::from($object);
-
-        if ($object instanceof MenuRetrieveManyByCriteriaDAO) {
-            $this->entity = $object->entity;
-        }
-
-        if ($object instanceof MenuFromRequestMapper) {
-            $this->newEntity = $object->entity;
-        }
-    }
-
-    #[\Override]
     public function to(object $object): void
     {
         parent::to($object);
@@ -56,8 +42,6 @@ class MenuPrivateUpdateController extends \SetCMS\Controller\ControllerViaPSR7
         if ($object instanceof MenuRetrieveManyByCriteriaDAO) {
             $object->id = $this->newEntity->id;
             $object->limit = 1;
-            $object->expectOne = true;
-            $object->allowEmptyResult = false;
         }
 
         if ($object instanceof MenuUpdateDAO) {
@@ -69,6 +53,20 @@ class MenuPrivateUpdateController extends \SetCMS\Controller\ControllerViaPSR7
 
         if ($object instanceof MenuPrivateUpdateView) {
             $object->entity = $this->entity;
+        }
+    }
+
+    #[\Override]
+    public function from(object $object): void
+    {
+        parent::from($object);
+
+        if ($object instanceof MenuRetrieveManyByCriteriaDAO) {
+            $this->entity = $object->entityOne;
+        }
+
+        if ($object instanceof MenuFromRequestMapper) {
+            $this->newEntity = $object->entity;
         }
     }
 }
