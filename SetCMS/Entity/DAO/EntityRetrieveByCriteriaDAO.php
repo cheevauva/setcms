@@ -82,7 +82,7 @@ abstract class EntityRetrieveByCriteriaDAO extends \UUA\DAO
 
     protected function entityNotFoundException(): EntityNotFoundException
     {
-        return new EntityNotFoundException;
+        return new EntityNotFoundException(sprintf('Запись не найдена (%s)', $this->table()));
     }
 
     #[\Override]

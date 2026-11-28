@@ -38,7 +38,7 @@ class UserPrivateIndexController extends UserPrivateController
         parent::to($object);
         
         if ($object instanceof UserPrivateIndexView) {
-            $object->users = $this->users;
+            $object->entities = $this->users;
         }
     }
 

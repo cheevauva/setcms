@@ -22,6 +22,7 @@ abstract class EntityFromRowMapper extends \SetCMS\Mapper\MapperFromRow
     protected function run(): void
     {
         $this->entity->id = $this->uuid('id');
+        $this->entity->reconstituted = true;
     }
 
     #[\Override]

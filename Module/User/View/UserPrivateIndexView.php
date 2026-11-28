@@ -12,5 +12,5 @@ class UserPrivateIndexView extends \SetCMS\View\ViewTwig
     /**
      * @var UserEntity[]
      */
-    public array $users;
+    public array $entities;
 }

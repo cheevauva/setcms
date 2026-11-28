@@ -7,6 +7,9 @@ namespace Module\Post\Servant;
 use Module\Post\DAO\PostHasByIdDAO;
 use Module\Post\DAO\PostCreateDAO;
 use Module\Post\DAO\PostUpdateDAO;
+use Module\Post\DAO\PostRetrieveManyByCriteriaDAO;
+use Module\Post\Exception\PostAlreadyExistsException;
+use Module\Post\Entity\PostEntity;
 
 class PostSaveServant extends \UUA\Servant
 {
@@ -16,10 +19,24 @@ class PostSaveServant extends \UUA\Servant
     #[\Override]
     protected function run(): void
     {
-        if (PostHasByIdDAO::call($this, $this->entity->id)->isExists) {
-            PostUpdateDAO::call($this, $this->entity);
+        $post = PostEntity::as($this->entity);
+
+        $postBySlug = PostRetrieveManyByCriteriaDAO::new($this);
+        $postBySlug->slug = $post->slug;
+        $postBySlug->serve();
+
+        if (PostHasByIdDAO::call($this, $post->id)->isExists) {
+            if ($postBySlug->entityOrNull && $postBySlug->entity->id != $post->id) {
+                throw new PostAlreadyExistsException(sprintf('Запись с псевдонимом "%s" уже существует', $post->slug));
+            }
+
+            PostUpdateDAO::call($this, $post);
         } else {
-            PostCreateDAO::call($this, $this->entity);
+            if ($postBySlug->entityOrNull) {
+                throw new PostAlreadyExistsException(sprintf('Запись с псевдонимом "%s" уже существует', $post->slug));
+            }
+
+            PostCreateDAO::call($this, $post);
         }
     }
 }

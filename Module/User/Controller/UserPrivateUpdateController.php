@@ -4,25 +4,30 @@ declare(strict_types=1);
 
 namespace Module\User\Controller;
 
+use SetCMS\UUID;
 use Module\User\DAO\UserRetrieveManyByCriteriaDAO;
-use Module\User\DAO\UserUpdateDAO;
+use Module\User\Servant\UserGetByIdServant;
+use Module\User\Servant\UserSaveServant;
 use Module\User\Entity\UserEntity;
 use Module\User\View\UserPrivateUpdateView;
 use Module\User\Mapper\UserFromRequestMapper;
+use SetCMS\Request\Mapper\RequestToIdMapper;
 
 class UserPrivateUpdateController extends UserPrivateController
 {
 
-    protected UserEntity $user;
-    protected UserEntity $newUser;
+    public UUID $id;
+    protected UserEntity $entity;
+    protected UserEntity $newEntity;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
+            RequestToIdMapper::class,
             UserFromRequestMapper::class,
-            UserRetrieveManyByCriteriaDAO::class,
-            UserUpdateDAO::class,
+            UserGetByIdServant::class,
+            UserSaveServant::class,
         ];
     }
 
@@ -35,35 +40,39 @@ class UserPrivateUpdateController extends UserPrivateController
     }
 
     #[\Override]
-    public function from(object $object): void
-    {
-        parent::from($object);
-
-        if ($object instanceof UserRetrieveManyByCriteriaDAO) {
-            $this->user = UserEntity::as($object->entity);
-            $this->user->role = $this->newUser->role;
-        }
-
-        if ($object instanceof UserFromRequestMapper) {
-            $this->newUser = $object->user;
-        }
-    }
-
-    #[\Override]
     public function to(object $object): void
     {
         parent::to($object);
 
-        if ($object instanceof UserRetrieveManyByCriteriaDAO) {
-            $object->id = $this->newUser->id;
+        if ($object instanceof UserGetByIdServant) {
+            $object->id = $this->id;
         }
 
         if ($object instanceof UserPrivateUpdateView) {
-            $object->user = $this->user;
+            $object->entity = $this->entity;
         }
 
-        if ($object instanceof UserUpdateDAO) {
-            $object->entity = $this->user;
+        if ($object instanceof UserSaveServant) {
+            $user = $object->entity = $this->entity;
+            $user->role = $this->newEntity->role;
+        }
+    }
+
+    #[\Override]
+    public function from(object $object): void
+    {
+        parent::from($object);
+
+        if ($object instanceof RequestToIdMapper) {
+            $this->id = $object->id;
+        }
+
+        if ($object instanceof UserGetByIdServant) {
+            $this->entity = $object->entity;
+        }
+
+        if ($object instanceof UserFromRequestMapper) {
+            $this->newEntity = $object->user;
         }
     }
 }

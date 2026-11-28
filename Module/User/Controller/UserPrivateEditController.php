@@ -23,7 +23,7 @@ class UserPrivateEditController extends UserPrivateReadController
         parent::to($object);
 
         if ($object instanceof UserPrivateEditView) {
-            $object->user = $this->user;
+            $object->entity = $this->entity;
         }
     }
 }

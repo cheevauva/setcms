@@ -31,6 +31,7 @@ class SetCMSField extends HTMLElement {
                 password: () => this.password(field),
                 email: () => this.email(field),
                 captcha: () => this.captcha(field),
+                link: () => this.link(field)
             };
 
 
@@ -86,6 +87,15 @@ class SetCMSField extends HTMLElement {
         `;
     }
 
+    link(field) {
+        return `
+        <div class="mb-2">
+            ${field.label ? `<label for="${field.name}">${field.label}</label>` : ''}
+            <a href="${field.href || ''}" id="${field.id || field.name}" class="${field.class || 'btn btn-secondary form-control'}" role="button">${field.text}</a>
+        </div>
+        `;
+    }
+
     textarea(field) {
         return `
         <div class="mb-2">
@@ -122,6 +132,7 @@ class SetCMSField extends HTMLElement {
             >
                 ${options.map(option => `<option value="${option[0]}" ${option[0] === field.value ? 'selected' : ''}>${option[1]}</option>`).join('')}
             </select>
+            <div class="invalid-feedback"></div>
         </div>
         `;
     }

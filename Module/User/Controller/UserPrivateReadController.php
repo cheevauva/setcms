@@ -13,7 +13,7 @@ use SetCMS\Request\Mapper\RequestToIdMapper;
 class UserPrivateReadController extends UserPrivateController
 {
 
-    protected UserEntity $user;
+    protected UserEntity $entity;
     protected UUID $id;
 
     #[\Override]
@@ -39,7 +39,7 @@ class UserPrivateReadController extends UserPrivateController
         parent::from($object);
 
         if ($object instanceof UserGetByIdServant) {
-            $this->user = $object->entity;
+            $this->entity = $object->entity;
         }
 
         if ($object instanceof RequestToIdMapper) {
@@ -57,7 +57,7 @@ class UserPrivateReadController extends UserPrivateController
         }
 
         if ($object instanceof UserPrivateReadView) {
-            $object->user = $this->user;
+            $object->entity = $this->entity;
         }
     }
 }

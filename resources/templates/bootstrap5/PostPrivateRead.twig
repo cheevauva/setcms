@@ -14,6 +14,10 @@
 
     <p>
     <setcms-field type="input" name="dateCreated" label="Дата создания" disabled="1" value="{{ entity.dateCreated.format('Y-m-d H:i:s') }}"></setcms-field>
-    <setcms-field type="input" name="dateModified" label="Дата изменения" disabled="1" value="{{ entity.dateCreated.format('Y-m-d H:i:s') }}"></setcms-field>
+    <setcms-field type="input" name="dateModified" label="Дата изменения" disabled="1" value="{{ entity.dateModified.format('Y-m-d H:i:s') }}"></setcms-field>
+
+    <setcms-field type="link" name="createdBy" label="Создал" href="{{ url('AdminUserEdit', {id: entity.attr('createdBy').id}) }}" text="{{ entity.attr('createdBy').username }}"></setcms-field>
+    <setcms-field type="link" name="modifiedBy" label="Изменил" href="{{ url('AdminUserEdit', {id: entity.attr('modifiedBy').id}) }}" text="{{ entity.attr('modifiedBy').username }}"></setcms-field>
+    <setcms-field type="link" name="assignedBy" label="Ответственный" href="{{ url('AdminUserEdit', {id: entity.attr('assignedBy').id}) }}" text="{{ entity.attr('assignedBy').username }}"></setcms-field>
 </p>
 {% endblock %}

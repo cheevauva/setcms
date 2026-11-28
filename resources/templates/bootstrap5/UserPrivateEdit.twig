@@ -4,7 +4,7 @@
 
 {% block content %}
     <setcms-editview>
-        <action>{{ url(entity.id ? 'AdminUserUpdate' : 'AdminUserCreate', {id: (entity.id ?: UUID()) }) }}</action>
+        <action>{{ url('AdminUserUpdate', {id: entity.id.uuid}) }}</action>
         <redirect>{{ url('AdminUserRead', {id: '${entity.id.uuid}'}) }}</redirect>
         <actions>
             <fields>
@@ -18,7 +18,7 @@
                     <field type="select" name="entity.role" label="Роль" value="{{ entity.role.value }}">
                         <options>{{ {
                                 'guest': 'Гость',
-                                'entity': 'Пользователь',
+                                'user': 'Пользователь',
                                 'admin': 'Админ'
                             }|json_encode() }}</options>
                     </field>

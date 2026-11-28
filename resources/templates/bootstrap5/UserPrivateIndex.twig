@@ -22,7 +22,7 @@
         </header>
         <data>
             <rows>
-                {% for entity in users %}
+                {% for entity in entities %}
                     <row>
                         <columns>
                             <field type="checkbox" name="id[]" value="{{ entity.id.uuid }}"></field>
@@ -30,7 +30,7 @@
                             <field type="select" value="{{ entity.role.value }}">
                                 <options>{{ {
                                 'guest': 'Гость',
-                                'entity': 'Пользователь',
+                                'user': 'Пользователь',
                                 'admin': 'Админ'
                             }|json_encode() }}</options>
                             </field>

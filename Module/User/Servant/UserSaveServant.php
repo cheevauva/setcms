@@ -17,9 +17,9 @@ class UserSaveServant extends \UUA\Servant
     protected function run(): void
     {
         if (UserHasByIdDAO::call($this, $this->entity->id)->isExists) {
-            UserCreateDAO::call($this, $this->entity);
-        } else {
             UserUpdateDAO::call($this, $this->entity);
+        } else {
+            UserCreateDAO::call($this, $this->entity);
         }
     }
 }

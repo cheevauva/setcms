@@ -28,15 +28,14 @@ class UserSessionRetrieveUserServant extends \UUA\Servant
         if (empty($userSessionById->entityOneOrNull)) {
             return;
         }
-        
-        $userSession = UserSessionEntity::as($userSessionById->entity);
+
+        $this->userSession = $userSessionById->entity;
 
         $userById = UserRetrieveManyByCriteriaDAO::new($this);
-        $userById->id = $userSession->userId;
+        $userById->id = $this->userSession->userId;
         $userById->limit = 1;
         $userById->serve();
 
         $this->user = $userById->entityOneOrNull;
-        $this->userSession = $userSession;
     }
 }

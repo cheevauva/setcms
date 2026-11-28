@@ -9,5 +9,5 @@ use Module\User\Entity\UserEntity;
 class UserPrivateReadView extends \SetCMS\View\ViewTwig
 {
 
-    public UserEntity $user;
+    public UserEntity $entity;
 }

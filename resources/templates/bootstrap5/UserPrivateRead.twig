@@ -12,7 +12,7 @@
         <setcms-field type="input" name="username" label="Пользователь" disabled="1" value="{{ entity.username }}"></setcms-field>
         <setcms-field type="input" name="email" label="Email" disabled="1" value="{{ entity.email }}"></setcms-field>
         <setcms-field type="select" name="role" label="Роль" disabled="1" value="{{ entity.role.value }}">
-            <options>{{ {'guest': 'Гость', 'entity': 'Пользователь', 'admin': 'Админ'}|json_encode() }}</options>
+            <options>{{ {'guest': 'Гость', 'user': 'Пользователь', 'admin': 'Админ'}|json_encode() }}</options>
         </setcms-field>
     </form>
 {% endblock %}

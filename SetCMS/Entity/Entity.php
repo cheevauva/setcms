@@ -13,6 +13,7 @@ class Entity
     use \UUA\Traits\AttributesTrait;
 
     public UUID $id;
+    public bool $reconstituted = false;
 
     public function __construct()
     {
