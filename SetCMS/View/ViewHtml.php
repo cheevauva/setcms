@@ -214,7 +214,7 @@ abstract class ViewHtml extends View
             $name = explode('@', $name)[0];
         }
 
-        return sprintf('themes/%s/%s', $this->theme(), $name);
+        return sprintf('%s/%s', $this->theme(), $name);
     }
 
     protected function can(string $route): bool
