@@ -25,21 +25,25 @@ class MiddlewareExceptionHandler implements MiddlewareInterface, \UUA\ContainerC
         $ex = null;
 
         try {
-            $exceptionHandlers = $this->container->get('exceptionHandlers');
-
-            is_array($exceptionHandlers) ?: throw new \Exception('exceptionHandlers должен быть массивом');
-
             return $handler->handle($request);
         } catch (\Throwable $ex) {
-
-            $exceptionHandlers ??= [];
-            $exceptionHandlers[$ex::class] ??= ViewInternalServerError::class;
-
-            if (!is_a($exceptionHandlers[$ex::class], ViewExceptionHandler::class, true)) {
-                $exceptionHandlers[$ex::class] = ViewInternalServerError::class;
+            $exceptionHandlers = $this->container->get('exceptionHandlers');
+            $exClass = $ex::class;
+            
+            foreach ($this->getParents($ex) as $class) {
+                if (isset($exceptionHandlers[$class])) {
+                    $exClass = $class;
+                    break;
+                }
             }
 
-            $view = ViewExceptionHandler::as(($exceptionHandlers[$ex::class])::new($this->container));
+            $exceptionHandlers[$exClass] ??= ViewInternalServerError::class;
+
+            if (!is_a($exceptionHandlers[$exClass], ViewExceptionHandler::class, true)) {
+                $exceptionHandlers[$exClass] = ViewInternalServerError::class;
+            }
+
+            $view = ViewExceptionHandler::as(($exceptionHandlers[$exClass])::new($this->container));
             $view->ex = $ex;
             $view->serve();
 
@@ -53,5 +57,14 @@ class MiddlewareExceptionHandler implements MiddlewareInterface, \UUA\ContainerC
                 ]))->dispatch($this->eventDispatcher());
             }
         }
+    }
+
+    protected function getParents(object $object): array
+    {
+        return array_unique([
+            $object::class,
+            ...class_parents($object),
+            ...class_implements($object),
+        ]);
     }
 }

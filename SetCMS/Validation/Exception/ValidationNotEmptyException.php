@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SetCMS\Validation\Exception;
 
-class ValidationNotEmptyException extends \Exception
+class ValidationNotEmptyException extends ValidationException
 {
 
     /**

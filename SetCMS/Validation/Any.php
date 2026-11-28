@@ -39,14 +39,14 @@ class Any
     public function validate(): void
     {
         if ($this->notEmpty && empty($this->value)) {
-            $this->throw(new ValidationNotEmptyException(sprintf('Поле %s должно быть заполнено', $this->path)));
+            $this->throw(new ValidationNotEmptyException());
         }
     }
 
     protected function throw(\Throwable $ex): void
     {
         if ($this->quiet) {
-            $this->messages->offsetSet($ex, $this->path);
+            $this->messages[$ex] = $this->path;
         } else {
             throw $ex;
         }
