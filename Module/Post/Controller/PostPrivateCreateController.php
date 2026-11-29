@@ -11,7 +11,7 @@ use Module\Post\View\PostPrivateCreateView;
 use Module\Post\Mapper\PostFromRequestMapper;
 use Module\User\Entity\UserEntity;
 use Module\User\Mapper\UserCurrentFromRequestMapper;
-use Module\Post\Exception\PostAlreadyExistsException;
+use Module\Post\Exception\PostAlreadyExistsBySlugException;
 
 class PostPrivateCreateController extends ControllerViaPSR7
 {
@@ -58,7 +58,7 @@ class PostPrivateCreateController extends ControllerViaPSR7
     {
         parent::catch($object);
 
-        if ($object instanceof PostAlreadyExistsException) {
+        if ($object instanceof PostAlreadyExistsBySlugException) {
             $this->messages[$object] = 'entity.slug';
         }
     }

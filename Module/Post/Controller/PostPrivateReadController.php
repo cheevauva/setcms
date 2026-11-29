@@ -7,7 +7,7 @@ namespace Module\Post\Controller;
 use SetCMS\UUID;
 use SetCMS\Controller\ControllerViaPSR7;
 use Module\Post\Entity\PostEntity;
-use Module\Post\DAO\PostGetByIdDAO;
+use Module\Post\Servant\PostGetByIdServant;
 use Module\Post\View\PostPrivateReadView;
 use SetCMS\Request\Mapper\RequestToIdMapper;
 
@@ -22,7 +22,7 @@ class PostPrivateReadController extends ControllerViaPSR7
     {
         return [
             RequestToIdMapper::class,
-            PostGetByIdDAO::class,
+            PostGetByIdServant::class,
         ];
     }
 
@@ -39,7 +39,7 @@ class PostPrivateReadController extends ControllerViaPSR7
     {
         parent::to($object);
 
-        if ($object instanceof PostGetByIdDAO) {
+        if ($object instanceof PostGetByIdServant) {
             $object->id = $this->id;
         }
 
@@ -53,7 +53,7 @@ class PostPrivateReadController extends ControllerViaPSR7
     {
         parent::from($object);
 
-        if ($object instanceof PostGetByIdDAO) {
+        if ($object instanceof PostGetByIdServant) {
             $this->entity = $object->entity;
         }
 

@@ -7,3 +7,4 @@ $exceptionHandlers[SetCMS\Controller\Exception\ControllerEmptyResponseException:
 $exceptionHandlers[SetCMS\UUID\Exception\UUIDInvalidException::class] = SetCMS\View\ViewBadRequest::class;
 $exceptionHandlers[SetCMS\Request\Exception\RequestInvalidException::class] = SetCMS\View\ViewBadRequest::class;
 $exceptionHandlers[SetCMS\Validation\Exception\ValidationException::class] = SetCMS\View\ViewBadRequest::class;
+$exceptionHandlers[\SetCMS\Entity\Exception\EntityNotFoundException::class] = SetCMS\View\ViewNotFound::class;

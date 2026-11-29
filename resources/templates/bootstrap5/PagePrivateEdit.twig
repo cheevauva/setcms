@@ -3,7 +3,7 @@
 {% block content_title %}{% if entity.id %}Редактировать{% else %}Создать{% endif %}{% endblock %}
 {% block content %}
     <setcms-editview>
-        <action>{{ url(entity.id ? 'AdminPageUpdate' : 'AdminPageCreate', {id: (entity.id ?: UUID()) }) }}</action>
+        <action>{{ url(entity.reconstituted ? 'AdminPageUpdate' : 'AdminPageCreate', {id: entity.id}) }}</action>
         <redirect>{{ url('AdminPageRead', {id: '${entity.id.uuid}'}) }}</redirect>
         <actions>
             <fields>

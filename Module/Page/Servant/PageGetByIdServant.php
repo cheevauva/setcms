@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Module\Page\Servant;
 
 use Module\Page\Entity\PageEntity;
-use Module\Page\DAO\PageRetrieveByCriteriaDAO;
+use Module\Page\DAO\PageRetrieveManyByCriteriaDAO;
 use Module\Basic\Servant\BasicEntityGetByIdServant;
 
 /**
@@ -15,8 +15,8 @@ class PageGetByIdServant extends BasicEntityGetByIdServant
 {
 
     #[\Override]
-    protected function manyByCriteria(): PageRetrieveByCriteriaDAO
+    protected function manyByCriteria(): PageRetrieveManyByCriteriaDAO
     {
-        return PageRetrieveByCriteriaDAO::new($this);
+        return PageRetrieveManyByCriteriaDAO::new($this);
     }
 }

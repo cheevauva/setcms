@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-$routes['GET /post-[a:slug] PostReadBySlug'] = \Module\Post\Controller\PostPublicReadBySlugController::class;
+$routes['GET /post-[s1:slug] PostReadBySlug'] = \Module\Post\Controller\PostPublicReadBySlugController::class;
 $routes['GET /~/post/index AdminPostIndex'] = \Module\Post\Controller\PostPrivateIndexController::class;
 $routes['GET /~/post/read/[g:id] AdminPostRead'] = \Module\Post\Controller\PostPrivateReadController::class;
 $routes['GET /~/post/new AdminPostNew'] = \Module\Post\Controller\PostPrivateNewController::class;

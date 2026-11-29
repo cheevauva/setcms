@@ -27,6 +27,7 @@ class Router implements ContractRouter, \UUA\ContainerConstructInterface
         $this->altoRouter = new AltoRouter;
         $this->altoRouter->addMatchTypes([
             'g' => sprintf('(%s)++', UUID::REGEX),
+            's1' => '[a-zA-Z0-9-]+',
         ]);
 
         foreach ($this->rules() as $rule => $controller) {

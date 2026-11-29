@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Module\Page\DAO;
 
-use Module\Page\DAO\PageRetrieveByCriteriaDAO;
+use Module\Page\DAO\PageRetrieveManyByCriteriaDAO;
 use Module\Page\Entity\PageEntity;
 
 class PageGetBySlugDAO extends \UUA\DAO
@@ -16,7 +16,7 @@ class PageGetBySlugDAO extends \UUA\DAO
     #[\Override]
     protected function run(): void
     {
-        $getBySlug = PageRetrieveByCriteriaDAO::new($this);
+        $getBySlug = PageRetrieveManyByCriteriaDAO::new($this);
         $getBySlug->slug = $this->slug;
         $getBySlug->limit = 1;
         $getBySlug->serve();

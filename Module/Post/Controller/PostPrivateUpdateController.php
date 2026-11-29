@@ -7,11 +7,11 @@ namespace Module\Post\Controller;
 use SetCMS\Controller\ControllerViaPSR7;
 use SetCMS\UUID;
 use Module\Post\Entity\PostEntity;
-use Module\Post\DAO\PostGetByIdDAO;
+use Module\Post\Servant\PostGetByIdServant;
 use Module\Post\Servant\PostSaveServant;
 use Module\Post\View\PostPrivateUpdateView;
 use Module\Post\Mapper\PostFromRequestMapper;
-use Module\Post\Exception\PostAlreadyExistsException;
+use Module\Post\Exception\PostAlreadyExistsBySlugException;
 use Module\User\Mapper\UserCurrentFromRequestMapper;
 use Module\User\Entity\UserEntity;
 use SetCMS\Request\Mapper\RequestToIdMapper;
@@ -28,10 +28,10 @@ class PostPrivateUpdateController extends ControllerViaPSR7
     protected function domainUnits(): array
     {
         return [
-            UserCurrentFromRequestMapper::class,
             RequestToIdMapper::class,
-            PostGetByIdDAO::class,
             PostFromRequestMapper::class,
+            UserCurrentFromRequestMapper::class,
+            PostGetByIdServant::class,
             PostSaveServant::class,
         ];
     }
@@ -49,17 +49,17 @@ class PostPrivateUpdateController extends ControllerViaPSR7
     {
         parent::to($object);
 
-        if ($object instanceof PostGetByIdDAO) {
+        if ($object instanceof PostGetByIdServant) {
             $object->id = $this->id;
         }
 
         if ($object instanceof PostSaveServant) {
-            $object->entity = $this->entity;
-            $object->entity->slug = $this->newEntity->slug;
-            $object->entity->title = $this->newEntity->title;
-            $object->entity->message = $this->newEntity->message;
-            $object->entity->modifiedBy = $this->user->id;
-            $object->entity->dateModified = new \DateTimeImmutable;
+            $entity = $object->entity = $this->entity;
+            $entity->slug = $this->newEntity->slug;
+            $entity->title = $this->newEntity->title;
+            $entity->message = $this->newEntity->message;
+            $entity->modifiedBy = $this->user->id;
+            $entity->dateModified = new \DateTimeImmutable;
         }
 
         if ($object instanceof PostPrivateUpdateView) {
@@ -72,7 +72,7 @@ class PostPrivateUpdateController extends ControllerViaPSR7
     {
         parent::catch($object);
 
-        if ($object instanceof PostAlreadyExistsException) {
+        if ($object instanceof PostAlreadyExistsBySlugException) {
             $this->messages[$object] = 'entity.slug';
         }
     }
@@ -94,7 +94,7 @@ class PostPrivateUpdateController extends ControllerViaPSR7
             $this->id = $object->id;
         }
 
-        if ($object instanceof PostGetByIdDAO) {
+        if ($object instanceof PostGetByIdServant) {
             $this->entity = $object->entity;
         }
     }

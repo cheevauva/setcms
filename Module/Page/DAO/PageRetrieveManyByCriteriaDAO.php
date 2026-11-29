@@ -12,12 +12,18 @@ use Module\Basic\DAO\BasicEntityRetrieveByCriteriaDAO;
 /**
  * @extends BasicEntityRetrieveByCriteriaDAO<PageEntity>
  */
-class PageRetrieveByCriteriaDAO extends BasicEntityRetrieveByCriteriaDAO
+class PageRetrieveManyByCriteriaDAO extends BasicEntityRetrieveByCriteriaDAO
 {
 
     use \Module\Page\Traits\PageDbalDAOTrait;
 
     public string $slug;
+
+    #[\Override]
+    protected function rowToEntity(array $row): PageEntity
+    {
+        return PageFromRowMapper::call($this, $row)->entity;
+    }
 
     #[\Override]
     protected function createQb(): DatabaseQueryBuilder
@@ -30,11 +36,5 @@ class PageRetrieveByCriteriaDAO extends BasicEntityRetrieveByCriteriaDAO
         }
 
         return $qb;
-    }
-
-    #[\Override]
-    protected function rowToEntity(array $row): PageEntity
-    {
-        return PageFromRowMapper::call($this, $row)->entity;
     }
 }
