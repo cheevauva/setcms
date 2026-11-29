@@ -1,10 +1,10 @@
 {% extends scShortPath(layout ?? 'layout_admin.twig') %}
 
-{% block content_title %}{% if email.id %}Редактировать{% else %}Создать{% endif %}{% endblock %}
+{% block content_title %}{% if entity.id %}Редактировать{% else %}Создать{% endif %}{% endblock %}
 {% block content %}
     <setcms-editview>
-        <action>{{ url(email.id ? 'AdminEmailUpdate' : 'AdminEmailCreate', {id: (email.id ?: UUID()) }) }}</action>
-        <redirect>{{ url('AdminEmailRead', {id: '${email.id.uuid}'}) }}</redirect>
+        <action>{{ url(entity.reconstituted ? 'AdminEmailUpdate' : 'AdminEmailCreate', {id: entity.id}) }}</action>
+        <redirect>{{ url('AdminEmailRead', {id: '${entity.id.uuid}'}) }}</redirect>
         <actions>
             <fields>
                 <field type="submit" label="Сохранить"></field>
@@ -13,14 +13,11 @@
         <panels>
             <panel name="default" label="Основные данные" active="true">
                 <fields>
-                    <field type="hidden" name="email.id" value="{{ email.id|default(UUID()) }}"></field>
-                    <field type="input" name="email.subject" label="Subject" value="{{ email.subject }}"></field>
-                </fields>
-            </panel>
-            <panel name="services" label="Служебные данные" active="false">
-                <fields>
-                    <field type="input" name="email.dateCreated" label="Дата создания" disabled="1" value="{{ email.dateCreated.format('Y-m-d H:i:s') }}"></field>
-                    <field type="input" name="email.dateModified" label="Дата изменения" disabled="1" value="{{ email.dateCreated.format('Y-m-d H:i:s') }}"></field>
+                    <field type="hidden" name="entity.id" value="{{ entity.id|default(UUID()) }}"></field>
+                    <field type="input" name="entity.from" label="Отправитель" value="{{ entity.from }}"></field>
+                    <field type="input" name="entity.to" label="Адресат" value="{{ entity.to }}"></field>
+                    <field type="input" name="entity.subject" label="Тема" value="{{ entity.subject }}"></field>
+                    <field type="textarea" name="entity.body" label="Сообщение" value="{{ entity.body }}"></field>
                 </fields>
             </panel>
         </panels>

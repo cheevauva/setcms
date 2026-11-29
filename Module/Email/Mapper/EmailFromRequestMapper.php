@@ -18,7 +18,9 @@ class EmailFromRequestMapper extends \SetCMS\Request\Mapper\RequestMapper
         $body->array('entity')->notEmpty()->validate();
 
         $this->entity = new EmailEntity();
-        $this->entity->id = $body->uuid('entity.id')->val();
         $this->entity->subject = $body->string('entity.subject')->notEmpty()->val();
+        $this->entity->body = $body->string('entity.body')->notEmpty()->val();
+        $this->entity->from = $body->string('entity.from')->notEmpty()->val();
+        $this->entity->to = $body->string('entity.to')->notEmpty()->val();
     }
 }

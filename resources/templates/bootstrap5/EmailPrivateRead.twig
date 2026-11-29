@@ -1,26 +1,26 @@
 {% extends scShortPath(layout ?? 'layout_admin.twig') %}
 
-{% block title %}{{ options.title }} - {{ email.title }}{% endblock %}
+{% block title %}{{ options.title }} - {{ entity.title }}{% endblock %}
 
 {% block content_toolbar %}
     {% if can('AdminEmailIndex') %}
         <a href="{{ url('AdminEmailIndex') }}" class="btn btn-sm btn-outline-secondary">Список</a> 
     {% endif %}
     {% if can('AdminEmailEdit') %}
-        <a href="{{ url('AdminEmailEdit', {id: email.id}) }}" class="btn btn-sm btn-outline-secondary">Редактировать</a>
+        <a href="{{ url('AdminEmailEdit', {id: entity.id}) }}" class="btn btn-sm btn-outline-secondary">Редактировать</a>
     {% endif %}
 {% endblock %}
 
 {% block content %}
-    {% if email %}
-        <article class="blog-email">
-            <h2 class="blog-email-title">{{ email.title }}</h2>
-            <p class="blog-email-meta"><a href="#">Admin</a> опубликовал в {{ email.dateCreated.format('H:i') }} {{ email.dateCreated.format('d.m.Y') }}</p>
+    {% if entity %}
+        <article class="blog-entity">
+            <h2 class="blog-entity-title">{{ entity.title }}</h2>
+            <p class="blog-entity-meta"><a href="#">Admin</a> опубликовал в {{ entity.dateCreated.format('H:i') }} {{ entity.dateCreated.format('d.m.Y') }}</p>
             <p>
-                {{ email.subject }}
+                {{ entity.subject }}
             </p>
             <p>
-                {{ email.body }}
+                {{ entity.body|raw }}
             </p>
         </article>
     {% endif %}

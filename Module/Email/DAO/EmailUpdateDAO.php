@@ -6,7 +6,7 @@ namespace Module\Email\DAO;
 
 use Module\Email\Mapper\EmailToRowMapper;
 
-class EmailUpdateDAO extends \SetCMS\Entity\DAO\EntityCreateDAO
+class EmailUpdateDAO extends \SetCMS\Entity\DAO\EntityUpdateDAO
 {
 
     use \Module\Email\Traits\EmailDbalDAOTrait;

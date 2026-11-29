@@ -6,9 +6,10 @@ namespace Module\Email\Controller;
 
 use SetCMS\Controller\ControllerViaPSR7;
 use Module\Email\Entity\EmailEntity;
-use Module\Email\DAO\EmailCreateDAO;
+use Module\Email\Servant\EmailSaveServant;
 use Module\Email\View\EmailPrivateCreateView;
 use Module\Email\Mapper\EmailFromRequestMapper;
+use Module\User\Mapper\UserCurrentFromRequestMapper;
 
 class EmailPrivateCreateController extends ControllerViaPSR7
 {
@@ -20,7 +21,8 @@ class EmailPrivateCreateController extends ControllerViaPSR7
     {
         return [
             EmailFromRequestMapper::class,
-            EmailCreateDAO::class,
+            UserCurrentFromRequestMapper::class,
+            EmailSaveServant::class,
         ];
     }
 
@@ -37,7 +39,7 @@ class EmailPrivateCreateController extends ControllerViaPSR7
     {
         parent::to($object);
 
-        if ($object instanceof EmailCreateDAO) {
+        if ($object instanceof EmailSaveServant) {
             $object->entity = $this->entity;
         }
 
