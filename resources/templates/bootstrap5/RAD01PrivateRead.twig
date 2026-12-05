@@ -9,20 +9,20 @@
     {% if can('AdminRAD01Edit') %}
         <a href="{{ url('AdminRAD01Edit', {id: entity.id}) }}" class="btn btn-sm btn-outline-secondary">Редактировать</a>
     {% endif %}
-    {% if can('AdminRAD01Delete') %}
-        <a class="setcms-action-btn btn btn-sm btn-outline-secondary" 
-           setcms-method="POST" 
-           setcms-action="{{ url('AdminRAD01Delete', {id: entity.id}) }}"  
-           setcms-redirect="{{ url('AdminRAD01Index') }}">
-            Удалить
-        </a>
-    {% endif %}
+
+    <setcms-field 
+        type="linkAction" 
+        class="btn btn-sm btn-outline-secondary"
+        method="POST"
+        handler="redirect"
+        action="{{ url('AdminRAD01Delete', {id: entity.id}) }}" 
+        redirect="{{ url('AdminRAD01Index') }}"
+        text="Удалить"
+        access="{{ can('AdminRAD01Delete') }}"
+        >
+    </setcms-field>
 {% endblock %}
 
 {% block content %}
-    <table class="table">
-        <tr>
-            <td>field01</td><td>{{ entity.field01 }}</td>
-        </tr>
-    </table>
+    <setcms-field type="input" name="field01" label="field01" value="{{ entity.field01 }}"></setcms-field>
 {% endblock %}

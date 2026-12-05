@@ -9,7 +9,6 @@ use Module\Email\Entity\EmailEntity;
 use Module\Email\Servant\EmailSaveServant;
 use Module\Email\View\EmailPrivateCreateView;
 use Module\Email\Mapper\EmailFromRequestMapper;
-use Module\User\Mapper\UserCurrentFromRequestMapper;
 
 class EmailPrivateCreateController extends ControllerViaPSR7
 {
@@ -21,7 +20,6 @@ class EmailPrivateCreateController extends ControllerViaPSR7
     {
         return [
             EmailFromRequestMapper::class,
-            UserCurrentFromRequestMapper::class,
             EmailSaveServant::class,
         ];
     }

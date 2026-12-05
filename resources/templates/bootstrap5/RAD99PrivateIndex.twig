@@ -8,67 +8,47 @@
 {% block content_title %}RAD99{% endblock %}
 
 {% block content %}
-    {%  
-        set rows = [
-            {
-                type: 'header',
-                columns: [
-                    {
-                        type: 'checkbox',
-                        name: 'id',
-                        value: 'selectall'
-                    },
-                    {
-                        type: 'text',
-                        value: 'field01'
-                    },
-                    {
-                        type: 'text',
-                        value: 'Действия'
-                    },
-                ]
-            }
-        ]
-    %}
-    {% for entity in entities %}
-        {%  
-            set rows = rows|merge([{
-                type: 'row',
-                columns: [
-                    {
-                        name: 'id[]',
-                        type: 'checkbox',
-                        value: entity.id.uuid
-                    },
-                    {
-                        type: 'text',
-                        value: entity.field99
-                    },
-                    {
-                        name: 'actions',
-                        type: 'actions',
-                        actions: [
-                            {
-                                label: 'Просмотр',
-                                route: 'AdminRAD99Read',
-                                params: {
-                                    id: entity.id
-                                }
-                            },
-                            {
-                                label: 'Редактировать',
-                                route: 'AdminRAD99Edit',
-                                params: {
-                                    id: entity.id
-                                }
-                            }
-                        ]
+    <form method="GET">
+        <setcms-field type="hidden"  name="page" value="{{ page }}"></setcms-field>
+        <div class="mb-2">
+            <setcms-field type="input" name="field99" label="field99" value="{{ request.getQueryParams().field99 ?: request.getParsedBody().field99 }}"></setcms-field>
+        </div>
+        <input type="submit">
+    </form>
+    <setcms-listview>
+        <header>
+            <rows>
+                <row>
+                    <columns>
+                        <field type="checkbox" name="id" value="selectall"></field>
+                        <field type="text" value="field99"></field>
+                        <field type="text" value="Действия"></field>
+                    </columns>
+                </row>
+            </rows>
+        </header>
+        <data>
+            <rows>
+                {% for entity in entities %}
+                    <row>
+                        <columns>
+                            <field type="checkbox" name="id[]" value="{{ entity.id.uuid }}"></field>
+                            <field type="text" value="{{ entity.field99 }}"></field>
+                            <field type="actions">
+                                <actions>
+                                    <action label="Просмотр" route="{{ url('AdminRAD99Read', {id: entity.id}) }}">
+                                        <access>{{ can('AdminRAD99Read') }}</access>
+                                    </action>
+                                    <action label="Редактировать" route="{{ url('AdminRAD99Edit', {id: entity.id}) }}">
+                                        <access>{{ can('AdminRAD99Edit') }}</access>
+                                    </action>
+                                </actions>
+                            </field>
+                        </columns>
+                    </row>
+                {% endfor %}
+            </rows>
+        </data>
+    </setcms-listview>
 
-                    }
-                ]
-            }])
-        %}
-    {% endfor %}
-
-    {{ crud.listview({rows: rows})  }}
 {% endblock %}

@@ -6,7 +6,7 @@ namespace Module\RAD01\Controller;
 
 use SetCMS\Controller\ControllerViaPSR7;
 use Module\RAD01\Entity\RAD01Entity;
-use Module\RAD01\DAO\RAD01CreateDAO;
+use Module\RAD01\Servant\RAD01SaveServant;
 use Module\RAD01\View\RAD01PrivateCreateView;
 use Module\RAD01\Mapper\RAD01FromRequestMapper;
 
@@ -20,7 +20,7 @@ class RAD01PrivateCreateController extends ControllerViaPSR7
     {
         return [
             RAD01FromRequestMapper::class,
-            RAD01CreateDAO::class,
+            RAD01SaveServant::class,
         ];
     }
 
@@ -37,7 +37,7 @@ class RAD01PrivateCreateController extends ControllerViaPSR7
     {
         parent::to($object);
 
-        if ($object instanceof RAD01CreateDAO) {
+        if ($object instanceof RAD01SaveServant) {
             $object->entity = $this->entity;
         }
 

@@ -1,4 +1,41 @@
 jQuery().ready(function () {
+    function success(data, $context) {
+        console.log($context);
+
+        try {
+            console.log(data);
+        } catch (e) {
+            console.log(e);
+            return altMessage(data);
+        }
+
+
+        if (data.result && $context.attr('setcms-handler')) {
+            handlers[$context.attr('setcms-handler')](data, $context);
+        }
+
+        $.each(data.messages, function (index, msg) {
+            var message = msg.message || null;
+            var field = msg.field || null;
+
+            if (field) {
+                var $field;
+
+                $field = $context.find('[name="' + field + '"]');
+
+                if ($field.get(0)) {
+                    $field.addClass('is-invalid');
+                    $field.parent().find('.invalid-feedback').text(!$field.is(':hidden') ? message : field + ': ' + message);
+                } else {
+                    altMessage(message);
+                }
+            } else {
+                altMessage(message);
+            }
+        });
+
+    }
+
     function altMessage(message) {
         if (!("Notification" in window)) {
             alert("This browser does not support desktop notification");
@@ -23,6 +60,15 @@ jQuery().ready(function () {
                     "max-age": 3600 * 24 * 365
                 });
             }
+        },
+        redirect: function (data, $context) {
+            String.prototype.interpolate = function (params) {
+                const names = Object.keys(params);
+                const vals = Object.values(params);
+                return new Function(...names, `return \`${this}\`;`)(...vals);
+            };
+
+            window.location.href = $context.attr('setcms-redirect').interpolate(data.data);
         }
     };
 
@@ -47,7 +93,7 @@ jQuery().ready(function () {
                 updatedCookie += "=" + optionValue;
             }
         }
-        
+
         console.log(updatedCookie);
 
         document.cookie = updatedCookie;
@@ -134,6 +180,7 @@ jQuery().ready(function () {
             url: $button.attr('setcms-action'),
             type: $button.attr('setcms-method') || 'POST',
             data: JSON.stringify($button.data()),
+            dataType: 'json',
             headers: {
                 'X-CSRF-Token': getCookie('X-CSRF-Token'),
                 'Content-type': "application/json; charset=utf-8",
@@ -155,26 +202,7 @@ jQuery().ready(function () {
                 return altMessage(message, 'Ошибка');
             },
             success: function (data) {
-                if ($button.attr('setcms-handler')) {
-                    handlers[$button.attr('setcms-handler')](data);
-                }
-
-                if (data.result && $button.attr('setcms-redirect')) {
-                    String.prototype.interpolate = function (params) {
-                        const names = Object.keys(params);
-                        const vals = Object.values(params);
-                        return new Function(...names, `return \`${this}\`;`)(...vals);
-                    };
-
-                    window.location.href = $button.attr('setcms-redirect').interpolate(data.data);
-                    return;
-                }
-
-                $.each(data.messages, function (index, msg) {
-                    var message = msg.message || null;
-
-                    altMessage(message);
-                });
+                success(data, $button);
             }
         });
     });
@@ -201,7 +229,7 @@ jQuery().ready(function () {
             processData: false,
             contentType: false,
             type: $form.attr('setcms-method') || 'POST',
-            dataType: 'text',
+            dataType: 'json',
             error: function (ts) {
                 var message;
                 var data;
@@ -218,49 +246,12 @@ jQuery().ready(function () {
                 return altMessage(message, 'Ошибка');
             },
             success: function (data) {
-                try {
-                    data = JSON.parse(data);
-                    console.log(data);
-                } catch (e) {
-                    console.log(data);
-                    return altMessage(data);
-                }
-
-                if ($form.attr('setcms-handler')) {
-                    handlers[$form.attr('setcms-handler')](data);
-                }
-
-                if (data.result && $form.attr('setcms-redirect')) {
-                    String.prototype.interpolate = function (params) {
-                        const names = Object.keys(params);
-                        const vals = Object.values(params);
-                        return new Function(...names, `return \`${this}\`;`)(...vals);
-                    };
-
-                    window.location.href = $form.attr('setcms-redirect').interpolate(data.data);
-                    return;
-                }
-
-                $.each(data.messages, function (index, msg) {
-                    var message = msg.message || null;
-                    var field = msg.field || null;
-
-                    if (field) {
-                        var $field;
-
-                        $field = $form.find('[name="' + field + '"]');
-
-                        if ($field.get(0)) {
-                            $field.addClass('is-invalid');
-                            $field.parent().find('.invalid-feedback').text(!$field.is(':hidden') ? message : field + ': ' + message);
-                        } else {
-                            altMessage(message);
-                        }
-                    } else {
-                        altMessage(message);
-                    }
-                });
+                success(data, $form);
             }
         });
+    });
+
+    $('textarea').trumbowyg({
+        svgPath: '/themes/bootstrap5/css/icons.svg'
     });
 });

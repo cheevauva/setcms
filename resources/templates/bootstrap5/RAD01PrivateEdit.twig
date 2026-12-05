@@ -1,35 +1,22 @@
 {% extends scShortPath(layout ?? 'layout_admin.twig') %}
-{% import scShortPath('macros/crud.twig') as crud %}
 
-{% block content_title %}{% if entity.id %}Редактировать{% else %}Создать{% endif %}{% endblock %}
+{% block content_title %}{% if entity.reconstituted %}Редактировать{% else %}Создать{% endif %}{% endblock %}
 {% block content %}
-    {{ 
-        crud.editview({
-            action: url(entity.id ? 'AdminRAD01Update' : 'AdminRAD01Create', {id: (rad0101 ? entity.id : UUID()) }),
-            redirect: url('AdminRAD01Read', {id: '${entity.id.uuid}'}),
-            actions: {
-                fields: [
-                    {
-                        type: 'submit',
-                        label: 'Сохранить',
-                    },
-                ],
-            },
-            panels: [
-                {
-                    name: 'default',
-                    label: 'Основные данные',
-                    active: true,
-                    fields: [
-                        {
-                            type: 'hidden',
-                            name: 'entity.id',
-                            value: entity.id|default(UUID())
-                        },
-                        {name: 'entity.field01', value: entity.field01, type: 'input', label: 'field01'},
-                    ]
-                }, 
-            ]
-        }) 
-    }}
+    <setcms-editview>
+        <action>{{ url(entity.reconstituted ? 'AdminRAD01Update' : 'AdminRAD01Create', {id: entity.id}) }}</action>
+        <redirect>{{ url('AdminRAD01Read', {id: '${entity.id.uuid}'}) }}</redirect>
+        <actions>
+            <fields>
+                <field type="submit" label="Сохранить"></field>
+            </fields>
+        </actions>
+        <panels>
+            <panel name="default" label="Основные данные" active="true">
+                <fields>
+                    <field type="hidden" name="entity.id" value="{{ entity.id }}"></field>
+                    <field type="input" name="entity.field01" label="field01" value="{{ entity.field01 }}"></field>
+                </fields>
+            </panel>
+        </panels>
+    </setcms-editview>
 {% endblock %}

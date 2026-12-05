@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Module\RAD99\Controller;
 
 use SetCMS\Controller\ControllerViaPSR7;
+use Module\RAD99\Mapper\RAD99IndexFromRequestMapper;
 use Module\RAD99\DAO\RAD99RetrieveByCriteriaDAO;
 use Module\RAD99\View\RAD99PrivateIndexView;
 use Module\RAD99\Entity\RAD99Entity;
@@ -16,11 +17,16 @@ class RAD99PrivateIndexController extends ControllerViaPSR7
      * @var RAD99Entity[]
      */
     protected array $entities = [];
+    protected int $limit;
+    protected int $offset;
+    protected int $page;
+    protected ?string $field99;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
+            RAD99IndexFromRequestMapper::class,
             RAD99RetrieveByCriteriaDAO::class,
         ];
     }
@@ -41,15 +47,29 @@ class RAD99PrivateIndexController extends ControllerViaPSR7
         if ($object instanceof RAD99RetrieveByCriteriaDAO) {
             $this->entities = $object->entities;
         }
+
+        if ($object instanceof RAD99IndexFromRequestMapper) {
+            $this->limit = $object->limit;
+            $this->offset = $object->offset;
+            $this->page = $object->page;
+            $this->field99 = $object->field99;
+        }
     }
 
     #[\Override]
     public function to(object $object): void
     {
         parent::to($object);
-        
+
         if ($object instanceof RAD99PrivateIndexView) {
             $object->entities = $this->entities;
+            $object->page = $this->page;
+        }
+
+        if ($object instanceof RAD99RetrieveByCriteriaDAO) {
+            $object->limit = $this->limit;
+            $object->offset = $this->offset;
+            $object->field99 = $this->field99;
         }
     }
 }

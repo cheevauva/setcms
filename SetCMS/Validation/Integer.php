@@ -11,6 +11,6 @@ class Integer extends Any
     {
         $this->validate();
 
-        return intval($this->value);
+        return intval($this->value ?? $this->defaultValue);
     }
 }

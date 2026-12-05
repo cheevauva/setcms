@@ -9,21 +9,6 @@
         <base href="{{ scBaseUrl() }}"/>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <style>
-            .bd-placeholder-img {
-                font-size: 1.125rem;
-                text-anchor: middle;
-                -webkit-user-select: none;
-                -moz-user-select: none;
-                user-select: none;
-            }
-
-            @media (min-width: 768px) {
-                .bd-placeholder-img-lg {
-                    font-size: 3.5rem;
-                }
-            }
-        </style>
     </head>
     <body>
         <div class="container">
@@ -42,7 +27,7 @@
             </header>
             {{ getHtml('/menu/for/submain') }}
         </div>
-        <main class="container">
+        <div class="container">
             <div class="row g-5">
                 <div class="col-md-9">
                     {% block content %}{% endblock %}
@@ -57,7 +42,7 @@
                     {{ getHtml('/menu/for/context') }}
                 </div>
             </div>
-        </main>
+        </div>
     </body>
     {% include scShortPath('assets.twig') %}
     {% block styles %}{% endblock %}

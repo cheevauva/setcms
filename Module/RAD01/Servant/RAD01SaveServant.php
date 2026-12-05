@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Module\RAD01\Servant;
 
+use UUA\Servant;
 use Module\RAD01\DAO\RAD01HasByIdDAO;
 use Module\RAD01\DAO\RAD01CreateDAO;
 use Module\RAD01\DAO\RAD01UpdateDAO;
 
-class RAD01SaveServant extends \UUA\Servant
+class RAD01SaveServant extends Servant
 {
 
     use \SetCMS\Entity\Traits\EntityCallTrait;

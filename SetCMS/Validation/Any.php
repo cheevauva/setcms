@@ -10,6 +10,7 @@ use SetCMS\Validation\Exception\ValidationNotEmptyException;
 class Any
 {
 
+    public mixed $defaultValue = null;
     protected mixed $value;
     protected bool $notEmpty = false;
     protected bool $quiet = true;
@@ -55,6 +56,13 @@ class Any
     public function quiet(): static
     {
         $this->quiet = true;
+
+        return $this;
+    }
+
+    public function default(mixed $defaultValue): static
+    {
+        $this->defaultValue = $defaultValue;
 
         return $this;
     }

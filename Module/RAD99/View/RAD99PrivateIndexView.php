@@ -14,4 +14,18 @@ class RAD99PrivateIndexView extends ViewTwig
      * @var RAD99Entity[]
      */
     public array $entities;
+    public int $page = 1;
+
+    #[\Override]
+    protected function run(): void
+    {
+        $this->assign('page', $this->page);
+        
+        match ($this->request->getMethod()) {
+            'POST' => $this->assign('layout', 'layout_content.twig'),
+            default => null,
+        };
+
+        parent::run();
+    }
 }

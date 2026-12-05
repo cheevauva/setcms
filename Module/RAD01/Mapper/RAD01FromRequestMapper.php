@@ -18,7 +18,6 @@ class RAD01FromRequestMapper extends \SetCMS\Request\Mapper\RequestMapper
         $body->array('entity')->notEmpty()->validate();
 
         $this->entity = new RAD01Entity();
-        $this->entity->id = $body->uuid('entity.id')->val();
         $this->entity->field01 = $body->string('entity.field01')->notEmpty()->val();
     }
 }

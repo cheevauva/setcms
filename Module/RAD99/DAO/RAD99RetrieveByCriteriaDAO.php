@@ -18,7 +18,7 @@ class RAD99RetrieveByCriteriaDAO extends BasicEntityRetrieveByCriteriaDAO
     use \Module\RAD99\Traits\RAD99DbalDAOTrait;
 
     // field-repeat-start
-    public string $field99;
+    public ?string $field99;
     // field-repeat-end
     // field-repeat-start
     public bool $sortField99UcASC;
@@ -33,7 +33,7 @@ class RAD99RetrieveByCriteriaDAO extends BasicEntityRetrieveByCriteriaDAO
 
         // field-repeat-start
         if (isset($this->field99)) {
-            $qb->andWhere('field99 = :field99');
+            $qb->andWhere('field99 LIKE :field99');
             $qb->setParameter('field99', $this->field99);
         }
 

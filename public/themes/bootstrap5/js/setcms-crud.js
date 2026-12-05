@@ -31,7 +31,8 @@ class SetCMSField extends HTMLElement {
                 password: () => this.password(field),
                 email: () => this.email(field),
                 captcha: () => this.captcha(field),
-                link: () => this.link(field)
+                link: () => this.link(field),
+                linkAction: () => this.linkAction(field)
             };
 
 
@@ -68,7 +69,6 @@ class SetCMSField extends HTMLElement {
 
     input(field) {
         return `
-        <div class="mb-2">
             ${field.label ? `<label for="${field.name}">${field.label}</label>` : ''}
             <input 
                 type="${field.type || ''}" 
@@ -83,22 +83,29 @@ class SetCMSField extends HTMLElement {
                 class="form-control ${field.class || ''}"  
             />
             <div class="invalid-feedback"></div>
-        </div>
         `;
     }
 
     link(field) {
         return `
-        <div class="mb-2">
             ${field.label ? `<label for="${field.name}">${field.label}</label>` : ''}
             <a href="${field.href || ''}" id="${field.id || field.name}" class="${field.class || 'btn btn-secondary form-control'}" role="button">${field.text}</a>
-        </div>
+        `;
+    }
+
+    linkAction(field) {
+        if ('1' !== field.access || 0) {
+            return '';
+        }
+
+        return `
+            ${field.label ? `<label for="${field.name}">${field.label}</label>` : ''}
+            <div setcms-method="${field.method || 'POST'}" setcms-handler="${field.handler || ''}"  setcms-redirect="${field.redirect || ''}" setcms-action="${field.action}" class="setcms-action-btn ${field.cls || ''}" role="button">${field.text}</div>
         `;
     }
 
     textarea(field) {
         return `
-        <div class="mb-2">
             ${field.label ? `<label for="${field.name}">${field.label}</label>` : ''}
             <textarea 
                 name="${field.name}" 
@@ -106,15 +113,12 @@ class SetCMSField extends HTMLElement {
                 class="form-control ${field.class || ''}"  
                 ${field.disabled ? 'disabled' : ''}>${field.value}</textarea>
             <div class="invalid-feedback"></div>
-        </div>
         `;
     }
 
     submit(field) {
         return `
-        <div class="mb-2">
             <button class="setcms-submit-button btn btn-primary mb-3" type="button">${field.label}</button>
-        </div>
         `;
     }
 
@@ -122,7 +126,6 @@ class SetCMSField extends HTMLElement {
         const options = Object.entries(JSON.parse(field.options));
 
         return `
-        <div class="mb-2">
             ${field.label ? `<label for="${field.name}">${field.label}</label>` : ''}
             <select 
                 name="${field.name}" 
@@ -133,7 +136,6 @@ class SetCMSField extends HTMLElement {
                 ${options.map(option => `<option value="${option[0]}" ${option[0] === field.value ? 'selected' : ''}>${option[1]}</option>`).join('')}
             </select>
             <div class="invalid-feedback"></div>
-        </div>
         `;
     }
 
@@ -208,7 +210,7 @@ class SetCMSEditView extends HTMLElement {
     // Главный шаблон формы
     renderForm(data) {
         return `
-            <form class="setcms-form g-3" setcms-method="POST" setcms-redirect="${data.redirect}" setcms-action="${data.action}">
+            <form class="setcms-form g-3" setcms-method="POST" setcms-handler="redirect" setcms-redirect="${data.redirect}" setcms-action="${data.action}">
                 ${this.renderTabs(data.panels)}
                 ${this.renderTabContent(data.panels)}
                 ${this.renderActions(data.actions)}
@@ -245,7 +247,7 @@ class SetCMSEditView extends HTMLElement {
                          id="${panel.name}" 
                          role="tabpanel">
                          
-                        ${Array.from(panel.fields).map(field => this.field(field).outerHTML).join('')}
+                        ${Array.from(panel.fields).map(field => '<div class="mb-2">' + this.field(field).outerHTML).join('') + '</div>'}
                     </div>
                 `).join('')}
             </div>
@@ -254,7 +256,7 @@ class SetCMSEditView extends HTMLElement {
 
     field(field) {
         const fieldElem = document.createElement('setcms-field');
-        
+
         if (this.querySelector('options')) {
             fieldElem.setAttribute('options', this.querySelector('options').textContent);
         }

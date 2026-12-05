@@ -16,7 +16,14 @@ abstract class ViewExceptionHandler extends View
     protected function run(): void
     {
         $response = $this->newResponse();
-        $response->getBody()->write($this->ex->getMessage());
+
+        if (str_contains($this->request->getHeaderLine('Accept'), 'json')) {
+            $response = $response->withHeader('Content-Type', 'application/json');
+            $response->getBody()->write(json_encode($this->ex->getMessage(), JSON_UNESCAPED_UNICODE));
+        } else {
+            $response->getBody()->write($this->ex->getMessage());
+        }
+
         $response->getBody()->rewind();
 
         $this->response = $response->withStatus($this->statusCode);

@@ -44,6 +44,7 @@ class MiddlewareExceptionHandler implements MiddlewareInterface, \UUA\ContainerC
             }
 
             $view = ViewExceptionHandler::as(($exceptionHandlers[$exClass])::new($this->container));
+            $view->request = $request;
             $view->ex = $ex;
             $view->serve();
 
