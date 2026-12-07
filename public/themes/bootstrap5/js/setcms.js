@@ -1,122 +1,182 @@
-jQuery().ready(function () {
-    function success(data, $context) {
-        console.log($context);
+$(function () {
+    $.fn.setcms = function (name, value) {
+        const attrName = 'setcms-' + name;
 
-        try {
-            console.log(data);
-        } catch (e) {
-            console.log(e);
-            return altMessage(data);
+        if (arguments.length === 1) {
+            return this.attr(attrName);
         }
 
-
-        if (data.result && $context.attr('setcms-handler')) {
-            handlers[$context.attr('setcms-handler')](data, $context);
-        }
-
-        $.each(data.messages, function (index, msg) {
-            var message = msg.message || null;
-            var field = msg.field || null;
-
-            if (field) {
-                var $field;
-
-                $field = $context.find('[name="' + field + '"]');
-
-                if ($field.get(0)) {
-                    $field.addClass('is-invalid');
-                    $field.parent().find('.invalid-feedback').text(!$field.is(':hidden') ? message : field + ': ' + message);
-                } else {
-                    altMessage(message);
-                }
-            } else {
-                altMessage(message);
-            }
+        return this.each(function () {
+            $(this).attr(attrName, value);
         });
-
-    }
-
-    function altMessage(message) {
-        if (!("Notification" in window)) {
-            alert("This browser does not support desktop notification");
-        } else if (Notification.permission === "granted") {
-            const notification = new Notification(message);
-            // …
-        } else if (Notification.permission !== "denied") {
-            Notification.requestPermission().then((permission) => {
-                if (permission === "granted") {
-                    const notification = new Notification(message);
-                    // …
-                }
-            });
-        }
-    }
-
-    var handlers = {
-        login: function (data) {
-            if (data.result) {
-                setCookie('X-CSRF-Token', data.data.sessionId, {
-                    secure: true,
-                    "max-age": 3600 * 24 * 365
-                });
-            }
-        },
-        redirect: function (data, $context) {
-            String.prototype.interpolate = function (params) {
-                const names = Object.keys(params);
-                const vals = Object.values(params);
-                return new Function(...names, `return \`${this}\`;`)(...vals);
-            };
-
-            window.location.href = $context.attr('setcms-redirect').interpolate(data.data);
-        }
     };
 
-    function setCookie(name, value, options = {}) {
+    window.SetCMS = {
+        f: {
+            request: function ($context, data) {
+                return $.ajax({
+                    url: $context.setcms('action'),
+                    type: $context.setcms('method') || 'POST',
+                    data: JSON.stringify(data),
+                    dataType: $context.setcms('data-type') || 'json',
+                    headers: {
+                        'X-CSRF-Token': SetCMS.f.getCookie('X-CSRF-Token'),
+                        'Content-type': $context.setcms('content-type') || "application/json; charset=utf-8",
+                        Accept: $context.setcms('content-type') || "application/json; charset=utf-8"
+                    },
+                    error: (ts) => SetCMS.handlers.error(ts, $context),
+                    success: (data) => SetCMS.handlers.success(data, $context)
+                });
+            },
+            serializeForm: function ($form) {
+                var formData = new FormData($form.get(0));
+                var object = {};
 
-        options = {
-            path: '/',
-            // при необходимости добавьте другие значения по умолчанию
-            ...options
-        };
+                formData.forEach(function (value, key) {
+                    SetCMS.f.setObjectProperty(object, key, value);
+                });
 
-        if (options.expires instanceof Date) {
-            options.expires = options.expires.toUTCString();
-        }
+                return object;
+            },
+            altMessage: function (message) {
+                if (!("Notification" in window)) {
+                    alert("This browser does not support desktop notification");
+                } else if (Notification.permission === "granted") {
+                    const notification = new Notification(message);
+                } else if (Notification.permission !== "denied") {
+                    Notification.requestPermission().then((permission) => {
+                        if (permission === "granted") {
+                            const notification = new Notification(message);
+                        }
+                    });
+                }
+            },
+            setCookie: function (name, value, options = {}) {
+                options = {
+                    path: '/',
+                    ...options
+                };
 
-        let updatedCookie = encodeURIComponent(name) + "=" + encodeURIComponent(value);
+                if (options.expires instanceof Date) {
+                    options.expires = options.expires.toUTCString();
+                }
 
-        for (let optionKey in options) {
-            updatedCookie += "; " + optionKey;
-            let optionValue = options[optionKey];
-            if (optionValue !== true) {
-                updatedCookie += "=" + optionValue;
+                let updatedCookie = encodeURIComponent(name) + "=" + encodeURIComponent(value);
+
+                for (let optionKey in options) {
+                    updatedCookie += "; " + optionKey;
+                    let optionValue = options[optionKey];
+                    if (optionValue !== true) {
+                        updatedCookie += "=" + optionValue;
+                    }
+                }
+
+                console.log(updatedCookie);
+
+                document.cookie = updatedCookie;
+            },
+            getCookie: function (name) {
+                const value = `; ${document.cookie}`;
+                const parts = value.split(`; ${name}=`);
+                if (parts.length === 2) {
+                    return parts.pop().split(';').shift();
+                }
+            },
+            setObjectProperty: function (object, path, value) {
+                const parts = path.split('.');
+                const limit = parts.length - 1;
+                for (let i = 0; i < limit; ++i) {
+                    const key = parts[i];
+                    object = object[key] ?? (object[key] = {});
+                }
+                const key = parts[limit];
+                object[key] = value;
+            }
+
+        },
+        handlers: {
+            values: function (data, $context) {
+                var ids = $('#' + $context.setcms('target')).val().split(',') || [];
+                var id = $context.val();
+                
+                var index = ids.indexOf(id);
+
+                if (index !== -1) {
+                    ids.splice(index, 1);
+                } else {
+                    ids.push(id);
+                }
+
+                $('#' + $context.setcms('target')).val(ids.join(','));
+            },
+            draw: function (data, $context) {
+                $('#' + $context.setcms('target')).replaceWith(data);
+            },
+            error: function (ts, $context) {
+                var message;
+                var data;
+
+                try {
+                    data = JSON.parse(ts.responseText);
+                    if (data.messages && data.messages[0] && data.messages[0].message) {
+                        message = data.messages[0].message;
+                    }
+                } catch (e) {
+                    message = ts.responseText;
+                }
+
+                return SetCMS.f.altMessage(message, 'Ошибка');
+            },
+            success: function (data, $context) {
+                if (typeof data === 'string') {
+                    SetCMS.handlers[$context.setcms('handler')](data, $context);
+                    return;
+                }
+
+                if (data.result && $context.setcms('handler')) {
+                    SetCMS.handlers[$context.setcms('handler')](data, $context);
+                }
+
+                $.each(data.messages, function (index, msg) {
+                    var message = msg.message || null;
+                    var field = msg.field || null;
+
+                    if (field) {
+                        var $field;
+
+                        $field = $context.find('[name="' + field + '"]');
+
+                        if ($field.get(0)) {
+                            $field.addClass('is-invalid');
+                            $field.parent().find('.invalid-feedback').text(!$field.is(':hidden') ? message : field + ': ' + message);
+                        } else {
+                            SetCMS.f.altMessage(message);
+                        }
+                    } else {
+                        SetCMS.f.altMessage(message);
+                    }
+                });
+
+            },
+            login: function (data, $context) {
+                if (data.result) {
+                    SetCMS.f.setCookie('X-CSRF-Token', data.data.sessionId, {
+                        secure: true,
+                        "max-age": 3600 * 24 * 365
+                    });
+                }
+            },
+            redirect: function (data, $context) {
+                String.prototype.interpolate = function (params) {
+                    const names = Object.keys(params);
+                    const vals = Object.values(params);
+                    return new Function(...names, `return \`${this}\`;`)(...vals);
+                };
+
+                window.location.href = $context.setcms('redirect').interpolate(data.data);
             }
         }
-
-        console.log(updatedCookie);
-
-        document.cookie = updatedCookie;
-    }
-
-    function getCookie(name) {
-        const value = `; ${document.cookie}`;
-        const parts = value.split(`; ${name}=`);
-        if (parts.length === 2)
-            return parts.pop().split(';').shift();
-    }
-
-    function setObjectProperty(object, path, value) {
-        const parts = path.split('.');
-        const limit = parts.length - 1;
-        for (let i = 0; i < limit; ++i) {
-            const key = parts[i];
-            object = object[key] ?? (object[key] = {});
-        }
-        const key = parts[limit];
-        object[key] = value;
-    }
-
+    };
 
     $('.setcms-captcha').each(function (index, el) {
         var $captcha = $(el);
@@ -131,18 +191,9 @@ jQuery().ready(function () {
 
             var solvedText = $captchaSolvedText.val();
             if (solvedText.length === 7) {
-                $.ajax({
-                    url: $captchaId.attr('setcms-action'),
-                    data: JSON.stringify({
-                        id: $captchaId.val(),
-                        solvedText: solvedText
-                    }),
-                    type: 'POST',
-                    headers: {
-                        'X-CSRF-Token': getCookie('X-CSRF-Token'),
-                        'Content-type': "application/json; charset=utf-8",
-                        Accept: "application/json; charset=utf-8"
-                    }
+                SetCMS.f.request($captchaId, {
+                    id: $captchaId.val(),
+                    solvedText: solvedText
                 }).done(function (data) {
                     if (!data.result) {
                         $captchaSolvedText.addClass('is-invalid');
@@ -159,7 +210,7 @@ jQuery().ready(function () {
         });
 
         $image.on('click', function () {
-            $.post($image.attr('setcms-action')).done(function (data) {
+            $.post($image.setcms('action')).done(function (data) {
                 $captchaId.val(data.data.id.uuid);
                 $image.attr('src', 'data:image/png;base64,' + data.data.content);
                 $captchaSolvedText.val('');
@@ -171,84 +222,27 @@ jQuery().ready(function () {
         $image.trigger('click');
     });
 
-    $('.setcms-action-btn').on('click', function () {
-        var $button;
-
-        $button = $(this);
-
-        $.ajax({
-            url: $button.attr('setcms-action'),
-            type: $button.attr('setcms-method') || 'POST',
-            data: JSON.stringify($button.data()),
-            dataType: 'json',
-            headers: {
-                'X-CSRF-Token': getCookie('X-CSRF-Token'),
-                'Content-type': "application/json; charset=utf-8",
-                Accept: "application/json; charset=utf-8"
-            },
-            error: function (ts) {
-                var message;
-                var data;
-
-                try {
-                    data = JSON.parse(ts.responseText);
-                    if (data.messages && data.messages[0] && data.messages[0].message) {
-                        message = data.messages[0].message;
-                    }
-                } catch (e) {
-                    message = ts.responseText;
-                }
-
-                return altMessage(message, 'Ошибка');
-            },
-            success: function (data) {
-                success(data, $button);
-            }
-        });
+    $(document).on('click', '.setcms-redirect-btn', function () {
+        SetCMS.handlers.redirect({}, $(this));
     });
 
-    $('.setcms-form .setcms-submit-button').on('click', function () {
+    $(document).on('click', '.setcms-handler-btn', function () {
+        SetCMS.handlers[$(this).setcms('handler')]({}, $(this));
+    });
+
+
+    $(document).on('click', '.setcms-request-btn', function () {
+        SetCMS.f.request($(this), $(this).data());
+    });
+
+    $(document).on('click', '.setcms-form .setcms-submit-button', function () {
         var $form;
 
         $form = $(this).closest('form');
         $form.find('.invalid-feedback').text('');
         $form.find('.is-invalid').removeClass('is-invalid');
-        var formData = new FormData($form.get(0));
-        var object = {};
-        formData.forEach(function (value, key) {
-            setObjectProperty(object, key, value);
-        });
-        $.ajax({
-            url: $form.attr('setcms-action'),
-            data: JSON.stringify(object),
-            headers: {
-                'X-CSRF-Token': getCookie('X-CSRF-Token'),
-                'Content-type': "application/json; charset=utf-8",
-                Accept: "application/json; charset=utf-8",
-            },
-            processData: false,
-            contentType: false,
-            type: $form.attr('setcms-method') || 'POST',
-            dataType: 'json',
-            error: function (ts) {
-                var message;
-                var data;
 
-                try {
-                    data = JSON.parse(ts.responseText);
-                    if (data.messages && data.messages[0] && data.messages[0].message) {
-                        message = data.messages[0].message;
-                    }
-                } catch (e) {
-                    message = ts.responseText;
-                }
-
-                return altMessage(message, 'Ошибка');
-            },
-            success: function (data) {
-                success(data, $form);
-            }
-        });
+        SetCMS.f.request($form, SetCMS.f.serializeForm($form));
     });
 
     $('textarea').trumbowyg({

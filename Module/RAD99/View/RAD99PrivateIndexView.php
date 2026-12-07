@@ -20,10 +20,16 @@ class RAD99PrivateIndexView extends ViewTwig
     protected function run(): void
     {
         $this->assign('page', $this->page);
-        
+
         match ($this->request->getMethod()) {
             'POST' => $this->assign('layout', 'layout_content.twig'),
             default => null,
+        };
+
+        
+        match ($this->request->getMethod()) {
+            'POST' => $this->assign('requestData', $this->request->getParsedBody()),
+            default => $this->assign('requestData', $this->request->getQueryParams()),
         };
 
         parent::run();

@@ -6,7 +6,7 @@ namespace Module\RAD99\Controller;
 
 use SetCMS\Controller\ControllerViaPSR7;
 use Module\RAD99\Mapper\RAD99IndexFromRequestMapper;
-use Module\RAD99\DAO\RAD99RetrieveByCriteriaDAO;
+use Module\RAD99\DAO\RAD99RetrieveManyByCriteriaDAO;
 use Module\RAD99\View\RAD99PrivateIndexView;
 use Module\RAD99\Entity\RAD99Entity;
 
@@ -27,7 +27,7 @@ class RAD99PrivateIndexController extends ControllerViaPSR7
     {
         return [
             RAD99IndexFromRequestMapper::class,
-            RAD99RetrieveByCriteriaDAO::class,
+            RAD99RetrieveManyByCriteriaDAO::class,
         ];
     }
 
@@ -44,7 +44,7 @@ class RAD99PrivateIndexController extends ControllerViaPSR7
     {
         parent::from($object);
 
-        if ($object instanceof RAD99RetrieveByCriteriaDAO) {
+        if ($object instanceof RAD99RetrieveManyByCriteriaDAO) {
             $this->entities = $object->entities;
         }
 
@@ -66,7 +66,7 @@ class RAD99PrivateIndexController extends ControllerViaPSR7
             $object->page = $this->page;
         }
 
-        if ($object instanceof RAD99RetrieveByCriteriaDAO) {
+        if ($object instanceof RAD99RetrieveManyByCriteriaDAO) {
             $object->limit = $this->limit;
             $object->offset = $this->offset;
             $object->field99 = $this->field99;

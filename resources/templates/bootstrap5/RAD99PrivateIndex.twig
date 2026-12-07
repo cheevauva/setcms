@@ -1,5 +1,4 @@
 {% extends scShortPath(layout ?? 'layout_admin.twig') %}
-{% import scShortPath('macros/crud.twig') as crud %}
 
 {% block content_toolbar %}
     <a href="{{ url('AdminRAD99New', {'id': UUID()}) }}" class="btn btn-sm btn-outline-secondary">Создать</a>
@@ -8,47 +7,107 @@
 {% block content_title %}RAD99{% endblock %}
 
 {% block content %}
-    <form method="GET">
-        <setcms-field type="hidden"  name="page" value="{{ page }}"></setcms-field>
-        <div class="mb-2">
-            <setcms-field type="input" name="field99" label="field99" value="{{ request.getQueryParams().field99 ?: request.getParsedBody().field99 }}"></setcms-field>
-        </div>
-        <input type="submit">
-    </form>
-    <setcms-listview>
-        <header>
-            <rows>
-                <row>
-                    <columns>
-                        <field type="checkbox" name="id" value="selectall"></field>
-                        <field type="text" value="field99"></field>
-                        <field type="text" value="Действия"></field>
-                    </columns>
-                </row>
-            </rows>
-        </header>
-        <data>
-            <rows>
-                {% for entity in entities %}
-                    <row>
-                        <columns>
-                            <field type="checkbox" name="id[]" value="{{ entity.id.uuid }}"></field>
-                            <field type="text" value="{{ entity.field99 }}"></field>
-                            <field type="actions">
-                                <actions>
-                                    <action label="Просмотр" route="{{ url('AdminRAD99Read', {id: entity.id}) }}">
-                                        <access>{{ can('AdminRAD99Read') }}</access>
-                                    </action>
-                                    <action label="Редактировать" route="{{ url('AdminRAD99Edit', {id: entity.id}) }}">
-                                        <access>{{ can('AdminRAD99Edit') }}</access>
-                                    </action>
-                                </actions>
-                            </field>
-                        </columns>
-                    </row>
-                {% endfor %}
-            </rows>
-        </data>
-    </setcms-listview>
+    <div id="content">
+        <form class="setcms-form" 
+              setcms-method="POST"
+              setcms-data-type="text"
+              setcms-handler="draw"
+              setcms-target="content">
+            <input type="text" name="page" value="{{ page }}"/>
+            <input type="text" id="ids" name="ids" value="{{ requestData.ids }}"/>
+            <div class="mb-2">
+                <input type="text" class="form-control" name="field99" label="field99" value="{{ requestData.field99 }}"/>
+            </div>
+            <button class="btn btn-light setcms-submit-button" type="button">Поиск</button>
+            <table class="table table-cards">
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" name="id" value="selectall"/></th>
+                        <th>field99</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entity in entities %}
+                        <tr>
+                            <td>
+                                <div class="form-check form-check-inline">
+                                    <input type="checkbox"
+                                           class="form-check-input setcms-handler-btn" {% if entity.id.uuid in requestData.ids %}checked{% endif %} 
+                                           autocomplete="off" value="{{ entity.id.uuid }}"
+                                           setcms-handler="values"
+                                           setcms-target="ids"
+                                           >
+                                    <label class="form-check-label" for="inlineCheckbox1">
+                                        <div class="btn-group adaptive-actions" role="group">
+                                            <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                                Действия
+                                            </button>
+                                            <ul class="dropdown-menu">       
+                                                {% if can('AdminRAD99Read') %}
+                                                    <li><a class="dropdown-item" href="{{ url('AdminRAD99Read', {id: entity.id}) }}" >Просмотр</a></li>
 
+                                                {% endif %}
+                                                {% if can('AdminRAD99Read') %}
+                                                    <li><a class="dropdown-item" href="{{ url('AdminRAD99Edit', {id: entity.id}) }}">Редактировать</a></li>
+
+                                                {% endif %}
+                                                {% if can('AdminRAD99Delete') %}
+                                                    <li>
+                                                        <a class="dropdown-item setcms-request-btn" 
+                                                           setcms-action="{{ url('AdminRAD99Delete', {id: entity.id}) }}"
+                                                           setcms-method="POST"
+                                                           setcms-handler="redirect"
+                                                           setcms-redirect="{{ url('AdminRAD99Index') }}"
+                                                           >
+                                                            Удалить
+                                                        </a>
+                                                    </li>
+
+                                                {% endif %}
+                                            </ul>
+                                        </div>
+                                    </label>
+                                </div>
+                            </td>
+                            <td data-label="field99">
+                                <a href="{{ url('AdminRAD99Read', {id: entity.id}) }}" >{{ entity.field99 }}</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <style>
+                @media (max-width: 767.98px) {
+                    .table-cards thead {
+                        display: none;
+                    }
+                    .table-cards tr {
+                        display: block;
+                        margin-bottom: 1rem;
+                        border: 1px solid #dee2e6;
+                        border-radius: 0.375rem;
+                        padding: 0.5rem;
+                    }
+                    .table-cards td {
+                        display: flex;
+                        justify-content: space-between;
+                        text-align: right;
+                        border-bottom: 1px solid #f0f0f0;
+                    }
+                    .table-cards td:last-child {
+                        border-bottom: none;
+                    }
+                    .table-cards td::before {
+                        content: attr(data-label);
+                        font-weight: 600;
+                        text-align: left;
+                        padding-right: 1rem;
+                    }
+                }
+
+            </style>
+        </form>
+    </div>
 {% endblock %}

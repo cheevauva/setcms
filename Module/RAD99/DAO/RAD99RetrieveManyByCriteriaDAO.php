@@ -12,7 +12,7 @@ use Module\RAD99\Entity\RAD99Entity;
 /**
  * @extends BasicEntityRetrieveByCriteriaDAO<RAD99Entity>
  */
-class RAD99RetrieveByCriteriaDAO extends BasicEntityRetrieveByCriteriaDAO
+class RAD99RetrieveManyByCriteriaDAO extends BasicEntityRetrieveByCriteriaDAO
 {
 
     use \Module\RAD99\Traits\RAD99DbalDAOTrait;

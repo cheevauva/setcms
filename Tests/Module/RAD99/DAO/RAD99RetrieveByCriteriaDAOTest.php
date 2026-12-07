@@ -9,7 +9,7 @@ use SetCMS\Enum\SortEnum;
 use SetCMS\UUID;
 use SetCMS\Database\DatabaseQueryBuilder;
 use Module\RAD99\RAD99Constants;
-use Module\RAD99\DAO\RAD99RetrieveByCriteriaDAO;
+use Module\RAD99\DAO\RAD99RetrieveManyByCriteriaDAO;
 use Module\RAD99\Exception\RAD99EntityNotFoundException;
 use Module\RAD99\Exception\RAD99EntitiesNotFoundException;
 use Module\RAD99\Exception\RAD99EntityExpectOneButReceivedTooMuchException;
@@ -41,7 +41,7 @@ class RAD99RetrieveByCriteriaDAOTest extends \Tests\TestEasy
     {
         $id = new UUID();
 
-        $retrieveByCriteria = RAD99RetrieveByCriteriaDAO::new(self::$container);
+        $retrieveByCriteria = RAD99RetrieveManyByCriteriaDAO::new(self::$container);
         $retrieveByCriteria->entityType = RAD99Entity::class;
         $retrieveByCriteria->id = $id;
         $retrieveByCriteria->assignedBy = $id;
@@ -100,7 +100,7 @@ class RAD99RetrieveByCriteriaDAOTest extends \Tests\TestEasy
     {
         $id = new UUID();
 
-        $retrieveByCriteria = RAD99RetrieveByCriteriaDAO::new(self::$container);
+        $retrieveByCriteria = RAD99RetrieveManyByCriteriaDAO::new(self::$container);
         $retrieveByCriteria->serve();
 
         self::assertNotEmpty(self::$qb);
@@ -128,7 +128,7 @@ class RAD99RetrieveByCriteriaDAOTest extends \Tests\TestEasy
                     $this->entity = new RAD99Entity;
                 }
             },
-            RAD99RetrieveByCriteriaDAO::class => fn() => new class($c) extends RAD99RetrieveByCriteriaDAO {
+            RAD99RetrieveManyByCriteriaDAO::class => fn() => new class($c) extends RAD99RetrieveManyByCriteriaDAO {
 
                 use \Tests\TestDatabaseConnectionTrait;
 
