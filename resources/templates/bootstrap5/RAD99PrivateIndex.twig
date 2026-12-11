@@ -13,10 +13,10 @@
               setcms-data-type="text"
               setcms-handler="draw"
               setcms-target="content">
-            <input type="text" name="page" value="{{ page }}"/>
-            <input type="text" id="ids" name="ids" value="{{ requestData.ids }}"/>
+            <input type="hidden" name="page" value="{{ page }}"/>
+            <input type="hidden" id="ids" name="ids" value="{{ requestData.ids }}"/>
             <div class="mb-2">
-                <input type="text" class="form-control" name="field99" label="field99" value="{{ requestData.field99 }}"/>
+                <input type="text" class="form-control" name="field99" label="field99" value="{{ requestData.field99|default('%') }}"/>
             </div>
             <button class="btn btn-light setcms-submit-button" type="button">Поиск</button>
             <table class="table table-cards">
@@ -77,6 +77,8 @@
                     {% endfor %}
                 </tbody>
             </table>
+                
+            {% include scShortPath('widget/PrivateIndexPagination.twig') %}
 
             <style>
                 @media (max-width: 767.98px) {

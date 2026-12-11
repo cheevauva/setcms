@@ -24,6 +24,9 @@ abstract class EntityRetrieveByCriteriaDAO extends \UUA\DAO
     public int $offset = 0;
     public UUID $id;
     public bool $sortIdAsc;
+    public int $count {
+        get => $this->createQbCount()->fetchOne();
+    }
 
     /**
      * @var array<string, mixed>
@@ -109,6 +112,17 @@ abstract class EntityRetrieveByCriteriaDAO extends \UUA\DAO
 
     abstract protected function db(): Database;
 
+    protected function createQbCount(): DatabaseQueryBuilder
+    {
+        $qb = $this->createQb();
+        $qb->select('COUNT(*)');
+        $qb->resetGroupBy();
+        $qb->resetOrderBy();
+        $qb->setFirstResult(0);
+        
+        return $qb;
+    }
+    
     protected function createQb(): DatabaseQueryBuilder
     {
         $qb = $this->db()->createQueryBuilder();

@@ -1,0 +1,39 @@
+{% set range = 2 %}
+
+{% if pages > 1 %}
+    <nav>
+        <ul class="pagination">
+            <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+                <a class="page-link setcms-handlers-click" setcms-handlers="decrement,submit" setcms-decrement-target="input[name='page']" setcms-decrement-min="1">&laquo;</a>
+            </li>
+
+            {% if page > range + 1 %}
+                <li class="page-item">
+                    <a class="page-link setcms-handlers-click" setcms-handlers="set-value,submit" setcms-set-value-target="input[name='page']" setcms-set-value-val="1">1</a>
+                </li>
+                {% if page > range + 2 %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endif %}
+
+            {% for i in max(1, page - range)..min(pages, page + range) %}
+                <li class="page-item {% if i == page %}active{% endif %}">
+                    <a class="page-link setcms-handlers-click" setcms-handlers="set-value,submit" setcms-set-value-target="input[name='page']" setcms-set-value-val="{{ i }}">{{ i }}</a>
+                </li>
+            {% endfor %}
+
+            {% if page < pages - range %}
+                {% if page < pages - range - 1 %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                <li class="page-item">
+                    <a class="page-link setcms-handlers-click" setcms-handlers="set-value,submit" setcms-set-value-target="input[name='page']" setcms-set-value-val="{{ pages|default('1') }}">{{ pages|default('1') }}</a>
+                </li>
+            {% endif %}
+
+            <li class="page-item {% if page >= pages %}disabled{% endif %}">
+                <a class="page-link setcms-handlers-click" setcms-handlers="increment,submit" setcms-increment-target="input[name='page']" setcms-increment-max="{{ pages|default('1') }}">&raquo;</a>
+            </li>
+        </ul>
+    </nav>
+{% endif %}

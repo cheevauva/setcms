@@ -95,10 +95,42 @@ $(function () {
 
         },
         handlers: {
+            submit: function (data, $context) {
+                $context.closest('form').submit();
+            },
+            'set-value': function (data, $context) {
+                $($context.setcms('set-value-target')).val($context.setcms('set-value-val'));
+            },
+            increment: function (data, $context) {
+                var $target = $($context.setcms('increment-target'));
+                var value = $target.val();
+                var max = $context.setcms('increment-max') || 9999;
+
+                value++;
+
+                if (max < value) {
+                    value = max;
+                }
+                
+                $target.val(value);
+            },
+            decrement: function (data, $context) {
+                var $target = $($context.setcms('decrement-target'));
+                var value = $target.val();
+                var min = $context.setcms('decrement-min') || 1;
+
+                value--;
+
+                if (min > value) {
+                    value = min;
+                }
+                
+                $target.val(value);
+            },
             values: function (data, $context) {
                 var ids = $('#' + $context.setcms('target')).val().split(',') || [];
                 var id = $context.val();
-                
+
                 var index = ids.indexOf(id);
 
                 if (index !== -1) {
@@ -230,13 +262,21 @@ $(function () {
         SetCMS.handlers[$(this).setcms('handler')]({}, $(this));
     });
 
+    $(document).on('click', '.setcms-handlers-click', function () {
+        var handlers = $(this).setcms('handlers').split(',');
+
+        $(handlers).map((idx, handler) => SetCMS.handlers[handler]({}, $(this)));
+    });
+
 
     $(document).on('click', '.setcms-request-btn', function () {
         SetCMS.f.request($(this), $(this).data());
     });
 
-    $(document).on('click', '.setcms-form .setcms-submit-button', function () {
+    $(document).on('submit', '.setcms-form', function (event) {
         var $form;
+
+        event.preventDefault();
 
         $form = $(this).closest('form');
         $form.find('.invalid-feedback').text('');

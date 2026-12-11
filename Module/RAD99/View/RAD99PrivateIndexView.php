@@ -15,6 +15,7 @@ class RAD99PrivateIndexView extends ViewTwig
      */
     public array $entities;
     public int $page = 1;
+    public int $pages;
 
     #[\Override]
     protected function run(): void

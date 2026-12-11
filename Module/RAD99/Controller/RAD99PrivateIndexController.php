@@ -20,6 +20,7 @@ class RAD99PrivateIndexController extends ControllerViaPSR7
     protected int $limit;
     protected int $offset;
     protected int $page;
+    protected int $count;
     protected ?string $field99;
 
     #[\Override]
@@ -46,6 +47,7 @@ class RAD99PrivateIndexController extends ControllerViaPSR7
 
         if ($object instanceof RAD99RetrieveManyByCriteriaDAO) {
             $this->entities = $object->entities;
+            $this->count = $object->count;
         }
 
         if ($object instanceof RAD99IndexFromRequestMapper) {
@@ -64,6 +66,7 @@ class RAD99PrivateIndexController extends ControllerViaPSR7
         if ($object instanceof RAD99PrivateIndexView) {
             $object->entities = $this->entities;
             $object->page = $this->page;
+            $object->pages = (int) ceil($this->count / $this->limit);
         }
 
         if ($object instanceof RAD99RetrieveManyByCriteriaDAO) {
