@@ -9,7 +9,7 @@
 {% block content %}
     <div id="content">
         <form class="setcms-form" 
-              data-handlers="resetForm,request,draw?"
+              data-handlers="request"
               data-request-method="POST"
               data-request-url="{{ url('AdminRAD99Index') }}"
               data-request-data-type="text"
@@ -62,6 +62,7 @@
                                                            data-request-url="{{ url('AdminRAD99Delete', {id: entity.id}) }}"
                                                            data-request-method="POST"
                                                            data-request-on-success="redirect"
+                                                           data-redirect-if-true="result"
                                                            data-redirect-location="{{ url('AdminRAD99Index') }}"
                                                            >
                                                             Удалить

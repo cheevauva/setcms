@@ -5,18 +5,18 @@
         <ul class="pagination">
             <li class="page-item {% if page <= 1 %}disabled{% endif %}">
                 <a class="page-link setcms-handlers-click" 
-                   data-handlers="decrement,submit" 
-                   data-decrement-target="input[name='page']" 
-                   data-decrement-min="1">&laquo;</a>
+                   data-handlers="val,submit" 
+                   data-val-target="input[name='page']" 
+                   data-val-value="{{ page - 1 }}">&laquo;</a>
             </li>
 
             {% if page > range + 1 %}
                 <li class="page-item">
                     <a class="page-link 
                        setcms-handlers-click" 
-                       data-handlers="set-value,submit" 
-                       data-set-value-target="input[name='page']" 
-                       data-set-value-val="1">1</a>
+                       data-handlers="val,submit" 
+                       data-val-target="input[name='page']" 
+                       data-val-value="1">1</a>
                 </li>
                 {% if page > range + 2 %}
                     <li class="page-item disabled"><span class="page-link">...</span></li>
@@ -26,9 +26,9 @@
             {% for i in max(1, page - range)..min(pages, page + range) %}
                 <li class="page-item {% if i == page %}active{% endif %}">
                     <a class="page-link setcms-handlers-click" 
-                       data-handlers="set-value,submit" 
-                       data-set-value-target="input[name='page']" 
-                       data-set-value-val="{{ i }}">{{ i }}</a>
+                       data-handlers="val,submit" 
+                       data-val-target="input[name='page']" 
+                       data-val-value="{{ i }}">{{ i }}</a>
                 </li>
             {% endfor %}
 
@@ -38,18 +38,18 @@
                     {% endif %}
                 <li class="page-item">
                     <a class="page-link setcms-handlers-click" 
-                       data-handlers="set-value,submit" 
-                       data-set-value-target="input[name='page']" 
-                       data-set-value-val="{{ pages|default('1') }}">{{ pages|default('1') }}</a>
+                       data-handlers="val,submit" 
+                       data-val-target="input[name='page']" 
+                       data-val-value="{{ pages|default('1') }}">{{ pages|default('1') }}</a>
                 </li>
             {% endif %}
 
             <li class="page-item {% if page >= pages %}disabled{% endif %}">
                 <a class="page-link 
                    setcms-handlers-click" 
-                   data-handlers="increment,submit" 
-                   data-increment-target="input[name='page']" 
-                   data-increment-max="{{ pages|default('1') }}">&raquo;</a>
+                   data-handlers="val,submit" 
+                   data-val-target="input[name='page']" 
+                   data-val-value="{{ page + 1 }}">&raquo;</a>
             </li>
         </ul>
     </nav>

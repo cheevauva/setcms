@@ -151,7 +151,7 @@ $(function () {
                 $form.find('.is-invalid').removeClass('is-invalid');
             },
             submit: function ($context) {
-                $context.closest('form').submit();
+                this.$ctx.closest('form').submit();
             },
             cookie: function (ctx) {
                 if (Object.hasOwn(this.data, 'ifTrue') && SetCMS.f.withPath(ctx)[this.data.ifTrue] !== true) {
@@ -163,34 +163,8 @@ $(function () {
                     "max-age": this.data.expires || 3600 * 24 * 365
                 });
             },
-            'set-value': function ($context) {
-                $($context.data('set-value-target')).val($context.data('set-value-val'));
-            },
-            increment: function ($context, data) {
-                var $target = $(data.target);
-                var value = $target.val();
-                var max = data.max || 9999;
-
-                value++;
-
-                if (max < value) {
-                    value = max;
-                }
-
-                $target.val(value);
-            },
-            decrement: function ($context, data) {
-                var $target = $(data.target);
-                var value = $target.val();
-                var min = data.min || 1;
-
-                value--;
-
-                if (min > value) {
-                    value = min;
-                }
-
-                $target.val(value);
+            val: function () {
+                $(this.data.target).val(this.data.value);
             },
             values: function ($context, data) {
                 console.log(data);
@@ -207,8 +181,8 @@ $(function () {
 
                 $(data.target).val(ids.join(','));
             },
-            draw: function ($context, data) {
-                $(data.target).replaceWith(data[data.source]);
+            draw: function (ctx) {
+                $(this.data.target).replaceWith(ctx);
             },
             error: function ($context, ts) {
                 var message;
