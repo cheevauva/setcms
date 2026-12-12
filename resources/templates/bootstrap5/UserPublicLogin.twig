@@ -2,12 +2,25 @@
 
 {% block content %}
     <form class="setcms-form row g-1" 
-          setcms-action="{{ url('UserDoLogin') }}"
-          setcms-redirect="{{ url('UserProfile') }}"
-          setcms-handler="login"
+          data-handlers="resetForm,request@a"
+          data-request-a-url="{{ url('UserDoLogin') }}"
+          data-request-a-method="POST"
+          data-request-a-on-success="cookie,redirect,captureErrors"
+          data-redirect-location="{{ url('UserProfile') }}" 
+          data-redirect-if-true="result"
+          data-cookie-if-true="result"
+          data-cookie-name="X-CSRF-Token"
+          data-cookie-value="sessionId"
           >
-        <setcms-field name="email" placeholder="Электронная почта" type="email"></setcms-field>
-        <setcms-field name="password" placeholder="Пароль" type="password"></setcms-field>
+
+        <div class="mb-2">
+            <input type="email" name="email" value="" title="Электронная почта" placeholder="Электронная почта" class="form-control ">
+            <div class="invalid-feedback"></div>
+        </div>
+        <div class="mb-2">
+            <input type="password" name="password" value="" title="Пароль" placeholder="Пароль" class="form-control ">
+            <div class="invalid-feedback"></div>
+        </div>
         <setcms-field name="captcha" label="Код с картинки" type="captcha">
             <use>{{ useCaptcha }}</use>
             <generate>{{ url('CaptchaGenerate') }}</generate>
@@ -16,6 +29,8 @@
         <div class="mb-2">
             <a href="{{ url('UserRestore') }}">Забыли пароль?</a>
         </div>
-        <setcms-field type="submit" label="Отправить"></setcms-field>
+        <div class="mb-2">
+            <input type="submit" class="btn btn-primary" label="Отправить"/>
+        </div>
     </form>
 {% endblock %}
