@@ -9,10 +9,13 @@
 {% block content %}
     <div id="content">
         <form class="setcms-form" 
-              setcms-method="POST"
-              setcms-data-type="text"
-              setcms-handler="draw"
-              setcms-target="content">
+              data-handlers="resetForm,request,draw?"
+              data-request-method="POST"
+              data-request-url="{{ url('AdminRAD99Index') }}"
+              data-request-data-type="text"
+              data-request-on-success="draw"
+              data-draw-target="#content" 
+              data-draw-source="response">
             <input type="hidden" name="page" value="{{ page }}"/>
             <input type="hidden" id="ids" name="ids" value="{{ requestData.ids }}"/>
             <div class="mb-2">
@@ -33,10 +36,10 @@
                             <td>
                                 <div class="form-check form-check-inline">
                                     <input type="checkbox"
-                                           class="form-check-input setcms-handler-btn" {% if entity.id.uuid in requestData.ids %}checked{% endif %} 
+                                           class="form-check-input setcms-handlers-click" {% if entity.id.uuid in requestData.ids %}checked{% endif %} 
                                            autocomplete="off" value="{{ entity.id.uuid }}"
-                                           setcms-handler="values"
-                                           setcms-target="ids"
+                                           data-handlers="values"
+                                           data-values-target="input[name='ids']"
                                            >
                                     <label class="form-check-label" for="inlineCheckbox1">
                                         <div class="btn-group adaptive-actions" role="group">
@@ -54,11 +57,12 @@
                                                 {% endif %}
                                                 {% if can('AdminRAD99Delete') %}
                                                     <li>
-                                                        <a class="dropdown-item setcms-request-btn" 
-                                                           setcms-action="{{ url('AdminRAD99Delete', {id: entity.id}) }}"
-                                                           setcms-method="POST"
-                                                           setcms-handler="redirect"
-                                                           setcms-redirect="{{ url('AdminRAD99Index') }}"
+                                                        <a class="dropdown-item setcms-handlers-click" 
+                                                           data-handlers="request,submit"
+                                                           data-request-url="{{ url('AdminRAD99Delete', {id: entity.id}) }}"
+                                                           data-request-method="POST"
+                                                           data-request-on-success="redirect"
+                                                           data-redirect-location="{{ url('AdminRAD99Index') }}"
                                                            >
                                                             Удалить
                                                         </a>
@@ -77,39 +81,8 @@
                     {% endfor %}
                 </tbody>
             </table>
-                
+
             {% include scShortPath('widget/PrivateIndexPagination.twig') %}
-
-            <style>
-                @media (max-width: 767.98px) {
-                    .table-cards thead {
-                        display: none;
-                    }
-                    .table-cards tr {
-                        display: block;
-                        margin-bottom: 1rem;
-                        border: 1px solid #dee2e6;
-                        border-radius: 0.375rem;
-                        padding: 0.5rem;
-                    }
-                    .table-cards td {
-                        display: flex;
-                        justify-content: space-between;
-                        text-align: right;
-                        border-bottom: 1px solid #f0f0f0;
-                    }
-                    .table-cards td:last-child {
-                        border-bottom: none;
-                    }
-                    .table-cards td::before {
-                        content: attr(data-label);
-                        font-weight: 600;
-                        text-align: left;
-                        padding-right: 1rem;
-                    }
-                }
-
-            </style>
         </form>
     </div>
 {% endblock %}

@@ -13,20 +13,36 @@ $(function () {
 
     window.SetCMS = {
         f: {
-            request: function ($context, data) {
-                return $.ajax({
-                    url: $context.setcms('action'),
-                    type: $context.setcms('method') || 'POST',
-                    data: JSON.stringify(data),
-                    dataType: $context.setcms('data-type') || 'json',
-                    headers: {
-                        'X-CSRF-Token': SetCMS.f.getCookie('X-CSRF-Token'),
-                        'Content-type': $context.setcms('content-type') || "application/json; charset=utf-8",
-                        Accept: $context.setcms('content-type') || "application/json; charset=utf-8"
-                    },
-                    error: (ts) => SetCMS.handlers.error(ts, $context),
-                    success: (data) => SetCMS.handlers.success(data, $context)
+            extractHandlers: function ($context) {
+                const data = $context.data();
+
+                const handlers = String(data.handlers || '').split(',').map(s => s.trim()).filter(Boolean);
+                const result = handlers.map(raw => {
+                    const isSub = raw.endsWith('?');
+                    const cleanRaw = isSub ? raw.slice(0, -1) : raw;
+
+                    const name = cleanRaw;
+                    const [handler, id] = cleanRaw.split('@');
+                    const camelPrefix = handler + (id || '');
+                    const context = {};
+
+                    $.each(data, (key, val) => {
+                        if (key.startsWith(camelPrefix) && key.length > camelPrefix.length) {
+                            const rest = key.slice(camelPrefix.length);
+                            if (rest[0] === rest[0].toUpperCase()) {
+                                const propName = rest[0].toLowerCase() + rest.slice(1);
+                                context[propName] = val;
+                            }
+                        }
+                    });
+
+                    return {name, handler, context, isSub};
                 });
+
+                return result;
+            },
+            extractHandler: function ($context, name) {
+                return SetCMS.f.extractHandlers($context).find(item => item.name === name) || null;
             },
             serializeForm: function ($form) {
                 var formData = new FormData($form.get(0));
@@ -95,40 +111,77 @@ $(function () {
 
         },
         handlers: {
-            submit: function (data, $context) {
+            flow: function ($context, data) {
+                $(SetCMS.f.extractHandlers($context)).map(function (idx, handler) {
+                    if (!Object.hasOwn(SetCMS.handlers, handler.handler)) {
+                        console.log('Обработчик не задан ' + handler.handler);
+                        return;
+                    }
+
+                    if (handler.isSub) {
+                        return;
+                    }
+
+                    SetCMS.handlers[handler.handler]($context, handler.context);
+                });
+            },
+            request: function ($context, data) {
+                return $.ajax({
+                    url: data.url,
+                    type: data.type || 'POST',
+                    data: JSON.stringify(SetCMS.f.serializeForm($context.closest('form'))), // @todo тут проблема надо сериализовать не только форму а по ситуации
+                    dataType: data.dataType || 'json',
+                    headers: {
+                        'X-CSRF-Token': SetCMS.f.getCookie('X-CSRF-Token'),
+                        'Content-type': data.contentType || "application/json; charset=utf-8",
+                        Accept: data.contentType || "application/json; charset=utf-8"
+                    },
+                    error: (response) => SetCMS.handlers.error($context, $.extend(data, {response: response})),
+                    success: (response) => SetCMS.handlers.success($context, $.extend(data, {response: response}))
+                });
+            },
+            resetForm: function ($context, data) {
+                var $form;
+
+                $form = $context.closest('form');
+                $form.find('.invalid-feedback').text('');
+                $form.find('.is-invalid').removeClass('is-invalid');
+            },
+            submit: function ($context) {
                 $context.closest('form').submit();
             },
-            'set-value': function (data, $context) {
-                $($context.setcms('set-value-target')).val($context.setcms('set-value-val'));
+            'set-value': function ($context) {
+                $($context.data('set-value-target')).val($context.data('set-value-val'));
             },
-            increment: function (data, $context) {
-                var $target = $($context.setcms('increment-target'));
+            increment: function ($context, data) {
+                var $target = $(data.target);
                 var value = $target.val();
-                var max = $context.setcms('increment-max') || 9999;
+                var max = data.max || 9999;
 
                 value++;
 
                 if (max < value) {
                     value = max;
                 }
-                
+
                 $target.val(value);
             },
-            decrement: function (data, $context) {
-                var $target = $($context.setcms('decrement-target'));
+            decrement: function ($context, data) {
+                var $target = $(data.target);
                 var value = $target.val();
-                var min = $context.setcms('decrement-min') || 1;
+                var min = data.min || 1;
 
                 value--;
 
                 if (min > value) {
                     value = min;
                 }
-                
+
                 $target.val(value);
             },
-            values: function (data, $context) {
-                var ids = $('#' + $context.setcms('target')).val().split(',') || [];
+            values: function ($context, data) {
+                console.log(data);
+                var ids = $(data.target).val().split(',') || [];
                 var id = $context.val();
 
                 var index = ids.indexOf(id);
@@ -139,12 +192,12 @@ $(function () {
                     ids.push(id);
                 }
 
-                $('#' + $context.setcms('target')).val(ids.join(','));
+                $(data.target).val(ids.join(','));
             },
-            draw: function (data, $context) {
-                $('#' + $context.setcms('target')).replaceWith(data);
+            draw: function ($context, data) {
+                $(data.target).replaceWith(data[data.source]);
             },
-            error: function (ts, $context) {
+            error: function ($context, ts) {
                 var message;
                 var data;
 
@@ -159,17 +212,18 @@ $(function () {
 
                 return SetCMS.f.altMessage(message, 'Ошибка');
             },
-            success: function (data, $context) {
-                if (typeof data === 'string') {
-                    SetCMS.handlers[$context.setcms('handler')](data, $context);
-                    return;
+            success: function ($context, data) {
+                if (Object.hasOwn(data, 'onSuccess')) {
+                    const handler = SetCMS.f.extractHandler($context, data.onSuccess);
+
+                    if (handler) {
+                        SetCMS.handlers[handler.handler]($context, $.extend(handler.context, {response: data.response}));
+                    } else {
+                        console.error('Обработчик не задан ' + data.onSuccess);
+                    }
                 }
 
-                if (data.result && $context.setcms('handler')) {
-                    SetCMS.handlers[$context.setcms('handler')](data, $context);
-                }
-
-                $.each(data.messages, function (index, msg) {
+                $.each(data.response.messages, function (index, msg) {
                     var message = msg.message || null;
                     var field = msg.field || null;
 
@@ -190,7 +244,7 @@ $(function () {
                 });
 
             },
-            login: function (data, $context) {
+            login: function ($context, data) {
                 if (data.result) {
                     SetCMS.f.setCookie('X-CSRF-Token', data.data.sessionId, {
                         secure: true,
@@ -198,14 +252,14 @@ $(function () {
                     });
                 }
             },
-            redirect: function (data, $context) {
+            redirect: function ($context, data) {
                 String.prototype.interpolate = function (params) {
                     const names = Object.keys(params);
                     const vals = Object.values(params);
                     return new Function(...names, `return \`${this}\`;`)(...vals);
                 };
 
-                window.location.href = $context.setcms('redirect').interpolate(data.data);
+                window.location.href = data.location.interpolate(data.data);
             }
         }
     };
@@ -263,9 +317,7 @@ $(function () {
     });
 
     $(document).on('click', '.setcms-handlers-click', function () {
-        var handlers = $(this).setcms('handlers').split(',');
-
-        $(handlers).map((idx, handler) => SetCMS.handlers[handler]({}, $(this)));
+        SetCMS.handlers.flow($(this), {});
     });
 
 
@@ -274,15 +326,9 @@ $(function () {
     });
 
     $(document).on('submit', '.setcms-form', function (event) {
-        var $form;
-
         event.preventDefault();
 
-        $form = $(this).closest('form');
-        $form.find('.invalid-feedback').text('');
-        $form.find('.is-invalid').removeClass('is-invalid');
-
-        SetCMS.f.request($form, SetCMS.f.serializeForm($form));
+        SetCMS.handlers.flow($(this), {});
     });
 
     $('textarea').trumbowyg({
