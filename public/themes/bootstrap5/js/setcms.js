@@ -160,7 +160,7 @@ $(function () {
                     }
                 }
 
-                SetCMS.f.setCookie(this.data.name, SetCMS.f.withPath(ctx.data)['sessionId'], {
+                SetCMS.f.setCookie(this.data.name, SetCMS.f.withPath(ctx)[this.data.value], {
                     secure: this.data.secure || true,
                     "max-age": this.data.expires || 3600 * 24 * 365
                 });
