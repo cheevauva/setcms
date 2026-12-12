@@ -2,12 +2,12 @@
 
 {% block content %}
     <form class="setcms-form row g-1" 
-          data-handlers="resetForm,request@a"
-          data-request-a-url="{{ url('UserDoLogin') }}"
-          data-request-a-method="POST"
-          data-request-a-on-success="cookie,redirect,captureErrors"
-          data-redirect-location="{{ url('UserProfile') }}" 
+          data-handlers="resetForm,request"
+          data-request-url="{{ url('UserDoLogin') }}"
+          data-request-method="POST"
+          data-request-on-success="cookie,redirect,captureErrors"
           data-redirect-if-true="result"
+          data-redirect-location="{{ url('UserProfile') }}" 
           data-cookie-if-true="result"
           data-cookie-name="X-CSRF-Token"
           data-cookie-value="data.sessionId"

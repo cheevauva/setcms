@@ -154,10 +154,8 @@ $(function () {
                 $context.closest('form').submit();
             },
             cookie: function (ctx) {
-                if (Object.hasOwn(this.data, 'ifTrue')) {
-                    if (ctx[this.data.ifTrue] !== true) {
-                        return;
-                    }
+                if (Object.hasOwn(this.data, 'ifTrue') && SetCMS.f.withPath(ctx)[this.data.ifTrue] !== true) {
+                    return;
                 }
 
                 SetCMS.f.setCookie(this.data.name, SetCMS.f.withPath(ctx)[this.data.value], {
@@ -250,16 +248,14 @@ $(function () {
                     }
                 });
             },
-            redirect: function (data) {
+            redirect: function (ctx) {
                 if (!Object.hasOwn(this.data, 'location')) {
                     console.error('Поле location отсутствует:', this.data);
                     return;
                 }
 
-                if (Object.hasOwn(this.data, 'ifTrue')) {
-                    if (data[this.data.ifTrue] !== true) {
-                        return;
-                    }
+                if (Object.hasOwn(this.data, 'ifTrue') && SetCMS.f.withPath(ctx)[this.data.ifTrue] !== true) {
+                    return;
                 }
 
                 String.prototype.interpolate = function (params) {
@@ -268,7 +264,7 @@ $(function () {
                     return new Function(...names, `return \`${this}\`;`)(...vals);
                 };
 
-                window.location.href = this.data.location.interpolate(data.data || {});
+                window.location.href = this.data.location.interpolate(ctx.data || {});
             }
         }
     };
