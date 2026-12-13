@@ -6,11 +6,12 @@
           data-request-url="{{ url('UserDoLogin') }}"
           data-request-method="POST"
           data-request-on-success="cookie,redirect,captureErrors"
-          data-redirect-if-true="result"
+          data-request-on-error="error"
+          data-redirect-if-true="ext.result"
           data-redirect-location="{{ url('UserProfile') }}" 
-          data-cookie-if-true="result"
+          data-cookie-if-true="ext.result"
           data-cookie-name="X-CSRF-Token"
-          data-cookie-value="data.sessionId"
+          data-cookie-value="ext.data.sessionId"
           >
 
         <div class="mb-2">

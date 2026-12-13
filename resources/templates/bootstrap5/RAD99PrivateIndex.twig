@@ -14,20 +14,35 @@
               data-request-url="{{ url('AdminRAD99Index') }}"
               data-request-data-type="text"
               data-request-on-success="draw"
+              data-request-on-error="error"
               data-draw-target="#content" 
-              data-draw-source="response">
+              data-draw-source="ext">
             <input type="hidden" name="page" value="{{ page }}"/>
             <input type="hidden" id="ids" name="ids" value="{{ requestData.ids }}"/>
             <div class="mb-2">
                 <input type="text" class="form-control" name="field99" label="field99" value="{{ requestData.field99|default('%') }}"/>
             </div>
-            <button class="btn btn-light setcms-submit-button" type="button">Поиск</button>
+            <button class="btn btn-light" type="submit">Поиск</button>
             <table class="table table-cards">
                 <thead>
                     <tr>
-                        <th><input type="checkbox" name="id" value="selectall"/></th>
-                        <th>field99</th>
-                        <th></th>
+                        <th>
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" name="id" value="selectall"/>
+                            </div>
+                        </th>
+                        <th class="w-100">field99</th>
+                        <th>
+                            <div class="btn-group adaptive-actions" role="group">
+                                <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Действия
+                                </button>
+                                <ul class="dropdown-menu">       
+                                    <li><a class="dropdown-item">Выбрать всё</a></li>
+                                    <li><a class="dropdown-item">Удалить</a></li>
+                                </ul>
+                            </div>
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
@@ -38,45 +53,43 @@
                                     <input type="checkbox"
                                            class="form-check-input setcms-handlers-click" {% if entity.id.uuid in requestData.ids %}checked{% endif %} 
                                            autocomplete="off" value="{{ entity.id.uuid }}"
-                                           data-handlers="values"
-                                           data-values-target="input[name='ids']"
+                                           data-handlers="toogle"
+                                           data-toogle-target="#ids"
                                            >
-                                    <label class="form-check-label" for="inlineCheckbox1">
-                                        <div class="btn-group adaptive-actions" role="group">
-                                            <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                                                Действия
-                                            </button>
-                                            <ul class="dropdown-menu">       
-                                                {% if can('AdminRAD99Read') %}
-                                                    <li><a class="dropdown-item" href="{{ url('AdminRAD99Read', {id: entity.id}) }}" >Просмотр</a></li>
-
-                                                {% endif %}
-                                                {% if can('AdminRAD99Read') %}
-                                                    <li><a class="dropdown-item" href="{{ url('AdminRAD99Edit', {id: entity.id}) }}">Редактировать</a></li>
-
-                                                {% endif %}
-                                                {% if can('AdminRAD99Delete') %}
-                                                    <li>
-                                                        <a class="dropdown-item setcms-handlers-click" 
-                                                           data-handlers="request,submit"
-                                                           data-request-url="{{ url('AdminRAD99Delete', {id: entity.id}) }}"
-                                                           data-request-method="POST"
-                                                           data-request-on-success="redirect"
-                                                           data-redirect-if-true="result"
-                                                           data-redirect-location="{{ url('AdminRAD99Index') }}"
-                                                           >
-                                                            Удалить
-                                                        </a>
-                                                    </li>
-
-                                                {% endif %}
-                                            </ul>
-                                        </div>
-                                    </label>
                                 </div>
                             </td>
                             <td data-label="field99">
                                 <a href="{{ url('AdminRAD99Read', {id: entity.id}) }}" >{{ entity.field99 }}</a>
+                            </td>
+                            <td>
+                                <div class="btn-group adaptive-actions" role="group">
+                                    <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                        Действия
+                                    </button>
+                                    <ul class="dropdown-menu">       
+                                        {% if can('AdminRAD99Read') %}
+                                            <li><a class="dropdown-item" href="{{ url('AdminRAD99Read', {id: entity.id}) }}" >Просмотр</a></li>
+
+                                        {% endif %}
+                                        {% if can('AdminRAD99Read') %}
+                                            <li><a class="dropdown-item" href="{{ url('AdminRAD99Edit', {id: entity.id}) }}">Редактировать</a></li>
+
+                                        {% endif %}
+                                        {% if can('AdminRAD99Delete') %}
+                                            <li>
+                                                <a class="dropdown-item setcms-handlers-click" 
+                                                   data-handlers="request"
+                                                   data-request-url="{{ url('AdminRAD99Delete', {id: entity.id}) }}"
+                                                   data-request-method="POST"
+                                                   data-request-on-success="submit"
+                                                   >
+                                                    Удалить
+                                                </a>
+                                            </li>
+
+                                        {% endif %}
+                                    </ul>
+                                </div>
                             </td>
                         </tr>
                     {% endfor %}

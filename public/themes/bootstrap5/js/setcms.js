@@ -13,6 +13,9 @@ $(function () {
 
     window.SetCMS = {
         f: {
+            ctx: function (loc, ext) {
+                return SetCMS.f.withPath({loc, ext});
+            },
             extractHandlers: function ($ctx, handlersPropName) {
                 const data = $ctx.data();
 
@@ -126,18 +129,32 @@ $(function () {
             }
         },
         handlers: {
-            request: function () {
+            request: function (ext) {
+                var ctx = SetCMS.f.ctx(this, ext);
+                var data = {};
+
+                if (this.$ctx.is('form')) {
+                    data = SetCMS.f.serializeForm(this.$ctx.closest('form'));
+                }
+
+                if (Object.hasOwn(this.data, 'source')) {
+                    data = ctx[this.data.source];
+                }
+
                 $.ajax({
                     url: this.data.url,
                     type: this.data.type || 'POST',
-                    data: JSON.stringify(SetCMS.f.serializeForm(this.$ctx.closest('form'))), // @todo тут проблема надо сериализовать не только форму а по ситуации
+                    data: JSON.stringify(data),
                     dataType: this.data.dataType || 'json',
                     headers: {
                         'X-CSRF-Token': SetCMS.f.getCookie('X-CSRF-Token'),
                         'Content-type': this.data.contentType || "application/json; charset=utf-8",
                         Accept: this.data.contentType || "application/json; charset=utf-8"
                     },
-                    error: (response) => SetCMS.handlers.error(this.$ctx, {response: response}),
+                    error: (response, textStatus, errorThrown) => {
+                        console.log(response.status, response.responseText, textStatus, errorThrown);
+                        SetCMS.f.extractHandlers(this.$ctx, this.prefix + 'OnError').forEach(fn => fn(response));
+                    },
                     success: (response) => {
                         SetCMS.f.extractHandlers(this.$ctx, this.prefix + 'OnSuccess').forEach(fn => fn(response));
                     }
@@ -150,10 +167,12 @@ $(function () {
                 $form.find('.invalid-feedback').text('');
                 $form.find('.is-invalid').removeClass('is-invalid');
             },
-            submit: function ($context) {
+            submit: function () {
                 this.$ctx.closest('form').submit();
             },
-            cookie: function (ctx) {
+            cookie: function (ext) {
+                var ctx = SetCMS.f.ctx(this, ext);
+
                 if (Object.hasOwn(this.data, 'ifTrue') && SetCMS.f.withPath(ctx)[this.data.ifTrue] !== true) {
                     return;
                 }
@@ -163,28 +182,58 @@ $(function () {
                     "max-age": this.data.expires || 3600 * 24 * 365
                 });
             },
-            val: function () {
-                $(this.data.target).val(this.data.value);
-            },
-            values: function ($context, data) {
-                console.log(data);
-                var ids = $(data.target).val().split(',') || [];
-                var id = $context.val();
+            val: function (ext) {
+                var ctx = SetCMS.f.ctx(this, ext);
 
-                var index = ids.indexOf(id);
-
-                if (index !== -1) {
-                    ids.splice(index, 1);
-                } else {
-                    ids.push(id);
+                if (!Object.hasOwn(this.data, 'target')) {
+                    throw new ReferenceError('Ожидался target для ' + this.name);
                 }
 
-                $(data.target).val(ids.join(','));
+                if (Object.hasOwn(this.data, 'value')) {
+                    $(this.data.target).val(this.data.value);
+                }
+
+                if (Object.hasOwn(this.data, 'source')) {
+                    $(this.data.target).val(ctx[this.data.source]);
+                }
             },
-            draw: function (ctx) {
-                $(this.data.target).replaceWith(ctx);
+            toogle: function (ext) {
+                var ctx = SetCMS.f.ctx(this, ext);
+
+                if (!Object.hasOwn(this.data, 'target')) {
+                    throw new ReferenceError('Ожидался target для ' + this.name);
+                }
+
+                var items = $(this.data.target).val().split(',') || [];
+                var id = this.$ctx.val();
+
+                if (Object.hasOwn(this.data, 'value')) {
+                    id = this.data.value;
+                }
+
+                if (Object.hasOwn(this.data, 'source')) {
+                    id = ctx[this.data.source];
+                }
+
+                var index = items.indexOf(id);
+
+                if (index !== -1) {
+                    items.splice(index, 1);
+                } else {
+                    items.push(id);
+                }
+
+                $(this.data.target).val(items.join(','));
             },
-            error: function ($context, ts) {
+            draw: function (ext) {
+                var ctx = SetCMS.f.ctx(this, ext);
+
+                $(this.data.target).replaceWith(ctx[this.data.source]);
+            },
+            error: function (ts) {
+                console.log(ts.status);
+                alert('z');
+
                 var message;
                 var data;
 
@@ -199,17 +248,17 @@ $(function () {
 
                 return SetCMS.f.altMessage(message, 'Ошибка');
             },
-            captureErrors: function (data) {
-                var main = this;
+            captureErrors: function (ext) {
+                var ctx = SetCMS.f.ctx(this, ext);
 
-                $.each(data.messages, function (index, msg) {
+                $.each(ext.messages, function (index, msg) {
                     var message = msg.message || null;
                     var field = msg.field || null;
 
                     if (field) {
                         var $field;
 
-                        $field = main.$ctx.find('[name="' + field + '"]');
+                        $field = ctx.loc.$ctx.find('[name="' + field + '"]');
 
                         if ($field.get(0)) {
                             $field.addClass('is-invalid');
@@ -222,13 +271,15 @@ $(function () {
                     }
                 });
             },
-            redirect: function (ctx) {
+            redirect: function (ext) {
+                var ctx = SetCMS.f.ctx(this, ext);
+
                 if (!Object.hasOwn(this.data, 'location')) {
                     console.error('Поле location отсутствует:', this.data);
                     return;
                 }
 
-                if (Object.hasOwn(this.data, 'ifTrue') && SetCMS.f.withPath(ctx)[this.data.ifTrue] !== true) {
+                if (Object.hasOwn(this.data, 'ifTrue') && ctx[this.data.ifTrue] !== true) {
                     return;
                 }
 
@@ -238,7 +289,7 @@ $(function () {
                     return new Function(...names, `return \`${this}\`;`)(...vals);
                 };
 
-                window.location.href = this.data.location.interpolate(ctx.data || {});
+                window.location.href = this.data.location.interpolate(ctx);
             }
         }
     };
