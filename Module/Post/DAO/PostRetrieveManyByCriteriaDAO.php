@@ -17,7 +17,8 @@ class PostRetrieveManyByCriteriaDAO extends BasicEntityRetrieveByCriteriaDAO
 
     use \Module\Post\Traits\PostDbalDAOTrait;
 
-    public string $slug;
+    public ?string $slug;
+    public ?string $title;
 
     #[\Override]
     protected function createQb(): DatabaseQueryBuilder
@@ -25,14 +26,17 @@ class PostRetrieveManyByCriteriaDAO extends BasicEntityRetrieveByCriteriaDAO
         $qb = parent::createQb();
 
         if (isset($this->slug)) {
-            $qb->andWhere('slug = :slug');
+            $qb->andWhere('slug LIKE :slug');
             $qb->setParameter('slug', $this->slug);
+        }
+        
+        if (isset($this->title)) {
+            $qb->andWhere('title LIKE :title');
+            $qb->setParameter('title', $this->title);
         }
 
         return $qb;
     }
-
-
 
     #[\Override]
     protected function rowToEntity(array $row): PostEntity

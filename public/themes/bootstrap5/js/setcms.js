@@ -231,9 +231,6 @@ $(function () {
                 $(this.data.target).replaceWith(ctx[this.data.source]);
             },
             error: function (ts) {
-                console.log(ts.status);
-                alert('z');
-
                 var message;
                 var data;
 

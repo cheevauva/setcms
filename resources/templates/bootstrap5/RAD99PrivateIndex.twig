@@ -1,7 +1,9 @@
 {% extends scShortPath(layout ?? 'layout_admin.twig') %}
 
 {% block content_toolbar %}
-    <a href="{{ url('AdminRAD99New', {'id': UUID()}) }}" class="btn btn-sm btn-outline-secondary">Создать</a>
+    {% if can('AdminRAD99New') %}
+        <a href="{{ url('AdminRAD99New') }}" class="btn btn-sm btn-outline-secondary">Создать</a>
+    {% endif %}
 {% endblock %}
 
 {% block content_title %}RAD99{% endblock %}
@@ -71,7 +73,7 @@
                                             <li><a class="dropdown-item" href="{{ url('AdminRAD99Read', {id: entity.id}) }}" >Просмотр</a></li>
 
                                         {% endif %}
-                                        {% if can('AdminRAD99Read') %}
+                                        {% if can('AdminRAD99Edit') %}
                                             <li><a class="dropdown-item" href="{{ url('AdminRAD99Edit', {id: entity.id}) }}">Редактировать</a></li>
 
                                         {% endif %}

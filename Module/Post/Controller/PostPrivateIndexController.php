@@ -4,23 +4,26 @@ declare(strict_types=1);
 
 namespace Module\Post\Controller;
 
-use SetCMS\Controller\ControllerViaPSR7;
+use Module\Basic\Controller\BasicIndexController;
 use Module\Post\DAO\PostRetrieveManyByCriteriaDAO;
+use Module\Post\Mapper\PostIndexFromRequestMapper;
 use Module\Post\View\PostPrivateIndexView;
 use Module\Post\Entity\PostEntity;
 
-class PostPrivateIndexController extends ControllerViaPSR7
+/**
+ * @extends BasicIndexController<PostEntity>
+ */
+class PostPrivateIndexController extends BasicIndexController
 {
 
-    /**
-     * @var PostEntity[]
-     */
-    protected array $entities = [];
+    public ?string $slug;
+    public ?string $title;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
+            PostIndexFromRequestMapper::class,
             PostRetrieveManyByCriteriaDAO::class,
         ];
     }
@@ -38,8 +41,9 @@ class PostPrivateIndexController extends ControllerViaPSR7
     {
         parent::from($object);
 
-        if ($object instanceof PostRetrieveManyByCriteriaDAO) {
-            $this->entities = $object->entities;
+        if ($object instanceof PostIndexFromRequestMapper) {
+            $this->slug = $object->slug;
+            $this->title = $object->title;
         }
     }
 
@@ -48,8 +52,9 @@ class PostPrivateIndexController extends ControllerViaPSR7
     {
         parent::to($object);
 
-        if ($object instanceof PostPrivateIndexView) {
-            $object->entities = $this->entities;
+        if ($object instanceof PostRetrieveManyByCriteriaDAO) {
+            $object->slug = $this->slug;
+            $object->title = $this->title;
         }
     }
 }
