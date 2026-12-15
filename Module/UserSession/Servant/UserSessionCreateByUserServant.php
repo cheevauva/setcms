@@ -6,7 +6,7 @@ namespace Module\UserSession\Servant;
 
 use Module\User\Entity\UserEntity;
 use Module\UserSession\UserSessionEntity;
-use Module\UserSession\DAO\UserSessionSaveDAO;
+use Module\UserSession\DAO\UserSessionCreateDAO;
 
 class UserSessionCreateByUserServant extends \UUA\Servant
 {
@@ -15,17 +15,15 @@ class UserSessionCreateByUserServant extends \UUA\Servant
     public string $device;
     public protected(set) UserSessionEntity $session;
 
-    public function serve(): void
+    #[\Override]
+    protected function run(): void
     {
-        $session = new UserSessionEntity;
+        $session = $this->session = new UserSessionEntity;
         $session->userId = $this->user->id;
         $session->device = $this->device;
-        $session->dateExpiries = new \DateTime('+1 year');
+        $session->dateExpiries = new \DateTimeImmutable('+1 year');
+        $session->dateCreated = new \DateTimeImmutable();
 
-        $save = UserSessionSaveDAO::new($this->container);
-        $save->session = $session;
-        $save->serve();
-
-        $this->session = $session;
+        UserSessionCreateDAO::call($this, $session);
     }
 }

@@ -1,0 +1,5 @@
+{% if entity %}
+    {{ entity.content|raw }}
+{% else %}
+    Страница "{{ slug }}" не найдена
+{% endif %}

@@ -4,16 +4,29 @@ declare(strict_types=1);
 
 namespace Module\Captcha\Servant;
 
-use Module\Captcha\CaptchaEntity;
+use SetCMS\UUID;
+use Module\Captcha\Entity\CaptchaEntity;
+use Module\Captcha\Servant\CaptchaByIdServant;
+use Module\Captcha\DAO\CaptchaUpdateDAO;
+use Module\Captcha\Exception\CaptchaUnsolvedException;
 
 class CaptchaResolveServant extends \UUA\Servant
 {
 
     public string $solvedText;
-    public CaptchaEntity $captcha;
+    public UUID $id;
+    public protected(set) CaptchaEntity $captcha;
 
-    public function serve(): void
+    #[\Override]
+    protected function run(): void
     {
+        $this->captcha = CaptchaByIdServant::call($this, $this->id)->entity;
         $this->captcha->solve($this->solvedText);
+
+        CaptchaUpdateDAO::call($this, $this->captcha);
+        
+        if (!$this->captcha->isSolved) {
+            throw new CaptchaUnsolvedException();
+        }
     }
 }

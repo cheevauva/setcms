@@ -1,0 +1,20 @@
+{% extends scShortPath(layout ?? 'layout_admin.twig') %}
+
+{% block title %}{{ options.title }} - {{ menu.title }}{% endblock %}
+
+{% block content_toolbar %}
+    {% if can('AdminMenuIndex') %}
+        <a href="{{ url('AdminMenuIndex') }}" class="btn btn-sm btn-outline-secondary">Список</a> 
+    {% endif %}
+    {% if can('AdminMenuEdit') %}
+        <a href="{{ url('AdminMenuEdit', {id: menu.id}) }}" class="btn btn-sm btn-outline-secondary">Редактировать</a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+
+        <p>
+            {{ menu.route }}
+            {{ menu.label }}
+        <pre>{{ menu.params|json_encode }}</pre>
+{% endblock %}

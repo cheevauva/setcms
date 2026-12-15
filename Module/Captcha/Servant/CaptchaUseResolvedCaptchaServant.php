@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace Module\Captcha\Servant;
 
 use SetCMS\UUID;
-use Module\Captcha\CaptchaEntity;
-use Module\Captcha\DAO\CaptchaRetrieveManyByCriteriaDAO;
-use Module\Captcha\DAO\CaptchaSaveDAO;
+use Module\Captcha\Servant\CaptchaByIdServant;
+use Module\Captcha\DAO\CaptchaUpdateDAO;
 
 class CaptchaUseResolvedCaptchaServant extends \UUA\Servant
 {
@@ -15,18 +14,11 @@ class CaptchaUseResolvedCaptchaServant extends \UUA\Servant
     public UUID $captcha;
 
     #[\Override]
-    public function serve(): void
+    protected function run(): void
     {
-        $captchaById = CaptchaRetrieveManyByCriteriaDAO::new($this->container);
-        $captchaById->id = $this->captcha;
-        $captchaById->orThrow = true;
-        $captchaById->serve();
-
-        $captcha = CaptchaEntity::as($captchaById->first);
+        $captcha = CaptchaByIdServant::call($this, $this->captcha)->entity;
         $captcha->use();
 
-        $captchaSave = CaptchaSaveDAO::new($this->container);
-        $captchaSave->captcha = $captcha;
-        $captchaSave->serve();
+        CaptchaUpdateDAO::call($this, $captcha);
     }
 }

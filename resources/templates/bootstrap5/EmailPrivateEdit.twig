@@ -1,0 +1,25 @@
+{% extends scShortPath(layout ?? 'layout_admin.twig') %}
+
+{% block content_title %}{% if entity.id %}Редактировать{% else %}Создать{% endif %}{% endblock %}
+{% block content %}
+    <setcms-editview>
+        <action>{{ url(entity.reconstituted ? 'AdminEmailUpdate' : 'AdminEmailCreate', {id: entity.id}) }}</action>
+        <redirect>{{ url('AdminEmailRead', {id: '${entity.id.uuid}'}) }}</redirect>
+        <actions>
+            <fields>
+                <field type="submit" label="Сохранить"></field>
+            </fields>
+        </actions>
+        <panels>
+            <panel name="default" label="Основные данные" active="true">
+                <fields>
+                    <field type="hidden" name="entity.id" value="{{ entity.id|default(UUID()) }}"></field>
+                    <field type="input" name="entity.from" label="Отправитель" value="{{ entity.from }}"></field>
+                    <field type="input" name="entity.to" label="Адресат" value="{{ entity.to }}"></field>
+                    <field type="input" name="entity.subject" label="Тема" value="{{ entity.subject }}"></field>
+                    <field type="textarea" name="entity.body" label="Сообщение" value="{{ entity.body }}"></field>
+                </fields>
+            </panel>
+        </panels>
+    </setcms-editview>
+{% endblock %}

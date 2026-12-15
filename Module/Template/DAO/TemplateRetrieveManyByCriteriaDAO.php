@@ -4,37 +4,36 @@ declare(strict_types=1);
 
 namespace Module\Template\DAO;
 
+use SetCMS\Database\DatabaseQueryBuilder;
+use SetCMS\Entity\DAO\EntityRetrieveByCriteriaDAO;
 use Module\Template\Entity\TemplateEntity;
-use Module\Template\Exception\TemplateNotFoundException;
+use Module\Template\Mapper\TemplateFromRowMapper;
 
-class TemplateRetrieveManyByCriteriaDAO extends \SetCMS\DAO\EntityRetrieveManyByCriteriaDAO
+/**
+ * @extends EntityRetrieveByCriteriaDAO<TemplateEntity>
+ */
+class TemplateRetrieveManyByCriteriaDAO extends EntityRetrieveByCriteriaDAO
 {
 
-    use TemplateCommonDAO;
+    use \Module\Template\Traits\TemplateDbalDAOTrait;
 
-    /**
-     * @var array<TemplateEntity>
-     */
-    public array $templates;
-    public ?TemplateEntity $template;
     public string $slug;
 
-    #[\Override]
-    public function serve(): void
+    protected function createQb(): DatabaseQueryBuilder
     {
-        if (isset($this->slug)) {
-            $this->criteria['slug'] = $this->slug;
-        }
-        
-        parent::serve();
+        $qb = parent::createQb();
 
-        $this->templates = TemplateEntity::manyAs($this->entities);
-        $this->template = $this->first ? TemplateEntity::as($this->first) : null;
+        if (isset($this->slug)) {
+            $qb->andWhere('slug = :slug');
+            $qb->setParameter('slug', $this->slug);
+        }
+
+        return $qb;
     }
 
     #[\Override]
-    protected function notFoundExcecption(): \Throwable
+    protected function rowToEntity(array $row): TemplateEntity
     {
-        return new TemplateNotFoundException();
+        return TemplateFromRowMapper::call($this, $row)->entity;
     }
 }

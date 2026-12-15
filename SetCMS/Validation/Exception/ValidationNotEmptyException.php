@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace SetCMS\Validation\Exception;
 
-class ValidationNotEmptyException extends \Exception
+class ValidationNotEmptyException extends ValidationException
 {
 
-    public function __construct()
-    {
-        parent::__construct('Поле должно быть заполнено');
-    }
+    /**
+     * @var string
+     */
+    protected $message = 'Поле должно быть заполнено';
 }

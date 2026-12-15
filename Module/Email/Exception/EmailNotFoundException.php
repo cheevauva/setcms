@@ -6,5 +6,10 @@ namespace Module\Email\Exception;
 
 class EmailNotFoundException extends EmailException
 {
-    //put your code here
+
+    /**
+     * @var string
+     * @phpstan-ignore missingType.property
+     */
+    protected $message = 'Запись не найдена';
 }

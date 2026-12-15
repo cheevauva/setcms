@@ -7,10 +7,9 @@ namespace Module\Captcha\Controller;
 use SetCMS\UUID;
 use Module\Captcha\Exception\CaptchaException;
 use Module\Captcha\Servant\CaptchaResolveServant;
-use Module\Captcha\DAO\CaptchaRetrieveManyByCriteriaDAO;
-use Module\Captcha\DAO\CaptchaSaveDAO;
-use Module\Captcha\CaptchaEntity;
+use Module\Captcha\Entity\CaptchaEntity;
 use Module\Captcha\View\CaptchaPublicSolveView;
+use Module\Captcha\Mapper\CaptchaSolveFromRequestMapper;
 
 class CaptchaPublicSolveController extends \SetCMS\Controller\ControllerViaPSR7
 {
@@ -23,9 +22,8 @@ class CaptchaPublicSolveController extends \SetCMS\Controller\ControllerViaPSR7
     protected function domainUnits(): array
     {
         return [
-            CaptchaRetrieveManyByCriteriaDAO::class,
+            CaptchaSolveFromRequestMapper::class,
             CaptchaResolveServant::class,
-            CaptchaSaveDAO::class,
         ];
     }
 
@@ -38,35 +36,17 @@ class CaptchaPublicSolveController extends \SetCMS\Controller\ControllerViaPSR7
     }
 
     #[\Override]
-    protected function process(): void
-    {
-        $validation = $this->validation($this->request->getQueryParams());
-
-        $this->solvedText = $validation->string('solvedText')->notEmpty()->val();
-        $this->id = $validation->uuid('id')->notEmpty()->val();
-    }
-
-    #[\Override]
     public function to(object $object): void
     {
         parent::to($object);
 
-        if ($object instanceof CaptchaRetrieveManyByCriteriaDAO) {
-            $object->id = $this->id;
-            $object->orThrow = true;
-        }
-
         if ($object instanceof CaptchaResolveServant) {
-            $object->captcha = CaptchaEntity::as($this->captcha);
+            $object->id = $this->id;
             $object->solvedText = $this->solvedText;
         }
 
-        if ($object instanceof CaptchaSaveDAO) {
-            $object->captcha = CaptchaEntity::as($this->captcha);
-        }
-
         if ($object instanceof CaptchaPublicSolveView) {
-            $object->captcha = $this->captcha ?? null;
+            $object->captcha = $this->captcha;
         }
     }
 
@@ -75,12 +55,13 @@ class CaptchaPublicSolveController extends \SetCMS\Controller\ControllerViaPSR7
     {
         parent::from($object);
 
-        if ($object instanceof CaptchaException) {
-            $this->catch($object);
+        if ($object instanceof CaptchaResolveServant) {
+            $this->captcha = $object->captcha;
         }
 
-        if ($object instanceof CaptchaRetrieveManyByCriteriaDAO) {
-            $this->captcha = CaptchaEntity::as($object->first);
+        if ($object instanceof CaptchaSolveFromRequestMapper) {
+            $this->solvedText = $object->solvedText;
+            $this->id = $object->id;
         }
     }
 
@@ -88,7 +69,7 @@ class CaptchaPublicSolveController extends \SetCMS\Controller\ControllerViaPSR7
     protected function catch(\Throwable $object): void
     {
         if ($object instanceof CaptchaException) {
-            $this->messages->attach($object, 'id');
+            $this->messages->offsetSet($object, 'id');
         }
     }
 }

@@ -4,32 +4,21 @@ declare(strict_types=1);
 
 namespace Module\UserSession\DAO;
 
-use SetCMS\DAO\EntityRetrieveManyByCriteriaDAO;
 use Module\UserSession\UserSessionEntity;
-use Module\UserSession\Exception\UserSessionNotFoundException;
+use Module\UserSession\Mapper\UserSessionFromRowMapper;
+use SetCMS\Entity\DAO\EntityRetrieveByCriteriaDAO;
 
-class UserSessionRetrieveManyByCriteriaDAO extends EntityRetrieveManyByCriteriaDAO
+/**
+ * @extends EntityRetrieveByCriteriaDAO<UserSessionEntity>
+ */
+class UserSessionRetrieveManyByCriteriaDAO extends EntityRetrieveByCriteriaDAO
 {
 
-    use UserSessionGenericDAO;
-
-    /**
-     * @var UserSessionEntity[]
-     */
-    public array $sessions; 
-    public ?UserSessionEntity $session;
-
-    public function serve(): void
-    {
-        parent::serve();
-
-        $this->session = $this->first ? UserSessionEntity::as($this->first) : null;
-        $this->sessions = UserSessionEntity::manyAs($this->entities);
-    }
+    use \Module\UserSession\Traits\UserSessionDbalDAOTrait;
 
     #[\Override]
-    protected function notFoundExcecption(): \Throwable
+    protected function rowToEntity(array $row): UserSessionEntity
     {
-        throw new UserSessionNotFoundException();
+        return UserSessionFromRowMapper::call($this, $row)->entity;
     }
 }

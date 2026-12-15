@@ -1,0 +1,7 @@
+{% extends scShortPath('layout_popup.twig') %}
+
+{% block content %}
+    {% for message in messages %}
+        <pre>{{ messages[message]}} - {{ message.getMessage() }}</pre>
+    {% endfor %}
+{% endblock %}

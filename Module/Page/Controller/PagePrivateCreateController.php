@@ -5,22 +5,27 @@ declare(strict_types=1);
 namespace Module\Page\Controller;
 
 use SetCMS\Controller\ControllerViaPSR7;
-use Module\Page\PageEntity;
+use Module\Page\Entity\PageEntity;
+use Module\Page\Servant\PageSaveServant;
 use Module\Page\View\PagePrivateCreateView;
-use Module\Page\DAO\PageSaveDAO;
+use Module\Page\Mapper\PageFromRequestMapper;
+use Module\User\Entity\UserEntity;
+use Module\User\Mapper\UserCurrentFromRequestMapper;
+use Module\Page\Exception\PageAlreadyExistsBySlugException;
 
 class PagePrivateCreateController extends ControllerViaPSR7
 {
 
-    use \Module\User\Traits\UserCurrentTrait;
-
-    protected PageEntity $page;
+    public UserEntity $user;
+    private PageEntity $entity;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
-            PageSaveDAO::class,
+            UserCurrentFromRequestMapper::class,
+            PageFromRequestMapper::class,
+            PageSaveServant::class,
         ];
     }
 
@@ -33,32 +38,42 @@ class PagePrivateCreateController extends ControllerViaPSR7
     }
 
     #[\Override]
-    protected function process(): void
-    {
-        $body = $this->request->getParsedBody() ?? [];
-
-        $validation = $this->validation($body);
-        $validation->array('page')->notEmpty()->validate();
-
-        $this->page = new PageEntity();
-        $this->page->id = $validation->uuid('page.id')->val();
-        $this->page->title = $validation->string('page.title')->notEmpty()->val();
-        $this->page->slug = $validation->string('page.slug')->notEmpty()->val();
-        $this->page->content = $validation->string('page.content')->notEmpty()->val();
-        $this->page->createdUserId = $this->currentUser()->id;
-    }
-
-    #[\Override]
     public function to(object $object): void
     {
         parent::to($object);
 
-        if ($object instanceof PageSaveDAO) {
-            $object->page = $this->page;
+        if ($object instanceof PageSaveServant) {
+            $page = $object->entity = $this->entity;
+            $page->createdBy = $this->user->id;
+            $page->modifiedBy = $this->user->id;
         }
 
         if ($object instanceof PagePrivateCreateView) {
-            $object->page = $this->page;
+            $object->entity = $this->entity;
+        }
+    }
+
+    #[\Override]
+    protected function catch(\Throwable $object): void
+    {
+        parent::catch($object);
+
+        if ($object instanceof PageAlreadyExistsBySlugException) {
+            $this->messages[$object] = 'entity.slug';
+        }
+    }
+
+    #[\Override]
+    public function from(object $object): void
+    {
+        parent::from($object);
+
+        if ($object instanceof PageFromRequestMapper) {
+            $this->entity = $object->entity;
+        }
+
+        if ($object instanceof UserCurrentFromRequestMapper) {
+            $this->user = $object->user;
         }
     }
 }

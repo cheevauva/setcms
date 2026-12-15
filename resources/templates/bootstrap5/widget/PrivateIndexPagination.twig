@@ -1,0 +1,56 @@
+{% set range = 2 %}
+
+{% if pages > 1 %}
+    <nav>
+        <ul class="pagination">
+            <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+                <a class="page-link setcms-handlers-click" 
+                   data-handlers="val,submit" 
+                   data-val-target="input[name='page']" 
+                   data-val-value="{{ page - 1 }}">&laquo;</a>
+            </li>
+
+            {% if page > range + 1 %}
+                <li class="page-item">
+                    <a class="page-link 
+                       setcms-handlers-click" 
+                       data-handlers="val,submit" 
+                       data-val-target="input[name='page']" 
+                       data-val-value="1">1</a>
+                </li>
+                {% if page > range + 2 %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endif %}
+
+            {% for i in max(1, page - range)..min(pages, page + range) %}
+                <li class="page-item {% if i == page %}active{% endif %}">
+                    <a class="page-link setcms-handlers-click" 
+                       data-handlers="val,submit" 
+                       data-val-target="input[name='page']" 
+                       data-val-value="{{ i }}">{{ i }}</a>
+                </li>
+            {% endfor %}
+
+            {% if page < pages - range %}
+                {% if page < pages - range - 1 %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                <li class="page-item">
+                    <a class="page-link setcms-handlers-click" 
+                       data-handlers="val,submit" 
+                       data-val-target="input[name='page']" 
+                       data-val-value="{{ pages|default('1') }}">{{ pages|default('1') }}</a>
+                </li>
+            {% endif %}
+
+            <li class="page-item {% if page >= pages %}disabled{% endif %}">
+                <a class="page-link 
+                   setcms-handlers-click" 
+                   data-handlers="val,submit" 
+                   data-val-target="input[name='page']" 
+                   data-val-value="{{ page + 1 }}">&raquo;</a>
+            </li>
+        </ul>
+    </nav>
+{% endif %}

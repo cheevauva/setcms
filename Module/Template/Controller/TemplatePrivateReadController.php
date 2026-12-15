@@ -9,17 +9,19 @@ use SetCMS\Controller\ControllerViaPSR7;
 use Module\Template\Entity\TemplateEntity;
 use Module\Template\DAO\TemplateRetrieveManyByCriteriaDAO;
 use Module\Template\View\TemplatePrivateReadView;
+use SetCMS\Request\Mapper\RequestToIdMapper;
 
 class TemplatePrivateReadController extends ControllerViaPSR7
 {
 
-    protected TemplateEntity $template;
+    protected TemplateEntity $entity;
     protected UUID $id;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
+            RequestToIdMapper::class,
             TemplateRetrieveManyByCriteriaDAO::class,
         ];
     }
@@ -33,25 +35,17 @@ class TemplatePrivateReadController extends ControllerViaPSR7
     }
 
     #[\Override]
-    protected function process(): void
-    {
-        $validation = $this->validation($this->params);
-
-        $this->id = $validation->uuid('id')->notEmpty()->notQuiet()->val();
-    }
-
-    #[\Override]
     public function to(object $object): void
     {
         parent::to($object);
 
         if ($object instanceof TemplateRetrieveManyByCriteriaDAO) {
             $object->id = $this->id;
-            $object->orThrow = true;
+            $object->limit = 1;
         }
 
         if ($object instanceof TemplatePrivateReadView) {
-            $object->template = $this->template;
+            $object->entity = $this->entity;
         }
     }
 
@@ -61,7 +55,11 @@ class TemplatePrivateReadController extends ControllerViaPSR7
         parent::from($object);
 
         if ($object instanceof TemplateRetrieveManyByCriteriaDAO) {
-            $this->template = TemplateEntity::as($object->template);
+            $this->entity = $object->entityOne;
+        }
+        
+        if ($object instanceof RequestToIdMapper) {
+            $this->id = $object->id;
         }
     }
 }

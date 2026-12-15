@@ -4,21 +4,23 @@ declare(strict_types=1);
 
 namespace Module\Page\Controller;
 
-use Module\Page\PageEntity;
-use Module\Page\DAO\PageRetrieveManyByCriteriaDAO;
+use Module\Page\Entity\PageEntity;
+use Module\Page\DAO\PageGetBySlugDAO;
 use Module\Page\View\PagePublicReadView;
+use Module\Page\Mapper\PageSlugFromRequest;
 
 class PagePublicReadBySlugController extends \SetCMS\Controller\ControllerViaPSR7
 {
 
     protected string $slug;
-    protected PageEntity $page;
+    protected PageEntity $entity;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
-            PageRetrieveManyByCriteriaDAO::class,
+            PageSlugFromRequest::class,
+            PageGetBySlugDAO::class,
         ];
     }
 
@@ -31,25 +33,16 @@ class PagePublicReadBySlugController extends \SetCMS\Controller\ControllerViaPSR
     }
 
     #[\Override]
-    protected function process(): void
-    {
-
-        $this->slug = $this->validation($this->params)->string('slug')->notEmpty()->notQuiet()->val();
-    }
-
-    #[\Override]
     public function to(object $object): void
     {
         parent::to($object);
 
-        if ($object instanceof PageRetrieveManyByCriteriaDAO) {
-            $object->orThrow = true;
+        if ($object instanceof PageGetBySlugDAO) {
             $object->slug = $this->slug;
-            $object->limit = 1;
         }
 
         if ($object instanceof PagePublicReadView) {
-            $object->page = $this->page;
+            $object->entity = $this->entity;
         }
     }
 
@@ -58,8 +51,12 @@ class PagePublicReadBySlugController extends \SetCMS\Controller\ControllerViaPSR
     {
         parent::from($object);
 
-        if ($object instanceof PageRetrieveManyByCriteriaDAO) {
-            $this->page = PageEntity::as($object->page);
+        if ($object instanceof PageGetBySlugDAO) {
+            $this->entity = $object->entity;
+        }
+
+        if ($object instanceof PageSlugFromRequest) {
+            $this->slug = $object->slug;
         }
     }
 }

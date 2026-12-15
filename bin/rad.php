@@ -2,80 +2,49 @@
 
 declare(strict_types=1);
 
-require '../bootstrap.php';
+use SetCMS\RAD\VO\RADContextVO;
+use SetCMS\RAD\Servant\RADGenerateServant;
+use SetCMS\RAD\DAO\RADMetadataGetByNameDAO;
+use SetCMS\RAD\Filesystem\Filesystem;
 
-$rootPath = \SetCMS\Bootstrap::instance()->rootPath() ;
+require __DIR__ . '/../bootstrap.php';
 
-function getFiles(string $directory, array $files = [])
-{
-    foreach (scandir($directory) as $file) {
-        $path = realpath($directory . DIRECTORY_SEPARATOR . $file);
+$rootPath = \SetCMS\Bootstrap::instance()->rootPath();
 
-        if (!is_dir($path)) {
-            $files[] = $path;
-        } else if ($file != "." && $file != "..") {
-            $files[] = $path;
-            $files = getFiles($path, $files);
-        }
-    }
-
-    return $files;
-}
-
-$files = getFiles(sprintf('%s/SetCMS/Module/Module01/', $rootPath));
-$files[] = sprintf('%s/resources/acl/Entity01LC.php', $rootPath);
-$files[] = sprintf('%s/resources/routes/Entity01LC.php', $rootPath);
-$files[] = sprintf('%s/SetCMS/Module/Migration/Version/Main/MigrationYmdhisVersion.php', $rootPath);
-$files[] = sprintf('%s/resources/templates/themes/bootstrap5/Entity01PrivateIndex.twig', $rootPath);
-$files[] = sprintf('%s/resources/templates/themes/bootstrap5/Entity01PrivateEdit.twig', $rootPath);
-$files[] = sprintf('%s/resources/templates/themes/bootstrap5/Entity01PrivateRead.twig', $rootPath);
-
-$module = $argv[1] ?? null;
-$entity = $argv[2] ?? null;
+$template = $argv[1] ?? null;
+$module = $argv[2] ?? null;
 $table = $argv[3] ?? null;
+$entity = $module;
 $fields = array_filter(explode(',', $argv[4] ?? ''));
 
-if (empty($module) || empty($entity) || empty($table) || empty($fields)) {
-    echo $argv[0] . ' modulename entityname tablename fields' . PHP_EOL;
+if (empty($template) && empty($module) || empty($table) || empty($fields)) {
+    echo $argv[0] . ' template modulename tablename fields' . PHP_EOL;
     exit(1);
 }
 
-$parts = [
-    'Ymdhis' => date('YmdHis'),
-    'Module01' => $module,
-    'Entity01LC' => lcfirst($entity),
-    'Entity01' => $entity,
-    'Table01' => $table,
-];
+$fs = Filesystem::new($container);
 
-foreach ($files as $file) {
-    $source = $file;
-    $target = strtr($file, $parts);
+$metadataByName = RADMetadataGetByNameDAO::new($container);
+$metadataByName->name = $template;
+$metadataByName->filesystem = $fs;
+$metadataByName->serve();
 
-    if (is_dir($source) && !is_dir($target)) {
-        mkdir($target, 0777, true);
-        continue;
-    }
+$metadata = $metadataByName->metadata;
 
-    if (file_exists($target)) {
-        continue;
-    }
+$ctx = new RADContextVO();
+$ctx->moduleName = ucfirst($module);
+$ctx->entityLc = lcfirst($entity);
+$ctx->entityUc = ucfirst($entity);
+$ctx->tableName = strtolower($table);
+$ctx->rootPath = rtrim($rootPath, DIRECTORY_SEPARATOR);
+$ctx->currentDate = new \DateTimeImmutable();
+$ctx->fields = $fields;
 
-    $targetContent = strtr(file_get_contents($source), $parts);
+$generate = RADGenerateServant::new($container);
+$generate->filesystem = $fs;
+$generate->ctx = $ctx;
+$generate->meta = $metadata;
+$generate->serve();
 
-    $lines = [];
-
-    foreach (explode("\n", $targetContent) as $index => $line) {
-        if (strpos($line, 'field01') !== false) {
-            foreach ($fields as $field) {
-                $lines[] = str_replace('field01', $field, $line);
-            }
-            continue;
-        }
-
-        $lines[] = $line;
-    }
-
-    file_put_contents($target, implode("\n", $lines));
-    chmod($target, 0777);
-}
+print_r(array_map(fn($f) => $f->path, $generate->files));
+die;

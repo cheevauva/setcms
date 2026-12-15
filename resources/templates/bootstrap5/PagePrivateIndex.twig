@@ -1,0 +1,128 @@
+{% extends scShortPath(layout ?? 'layout_admin.twig') %}
+{% import scShortPath('macros/crud.twig') as crud %}
+
+{% block content_toolbar %}
+    <a href="{{ url('AdminPageNew', {'id': UUID()}) }}" class="btn btn-sm btn-outline-secondary">Создать</a>
+{% endblock %}
+
+{% block content_title %}Страницы{% endblock %}
+
+{% block content %}
+    <div id="content">
+        <form class="setcms-form" 
+              data-handlers="request"
+              data-request-method="POST"
+              data-request-url="{{ url('AdminPageIndex') }}"
+              data-request-data-type="text"
+              data-request-on-success="draw"
+              data-request-on-error="error"
+              data-draw-target="#content" 
+              data-draw-source="ext">
+            <input type="hidden" name="page" value="{{ page }}"/>
+            <input type="hidden" id="ids" name="ids" value="{{ requestData.ids }}"/>
+            <div class="row g-2">
+                <div class="col-md mb-2 form-floating">
+                    <input type="text" class="form-control" name="title" label="title" value="{{ requestData.title|default('%') }}"/>
+                    <label for="title">Тема</label>
+                </div>
+                <div class="col-md mb-2 form-floating">
+                    <input type="text" class="form-control" name="slug" label="slug" value="{{ requestData.slug|default('%') }}"/>
+                    <label for="slug">Алиас</label>
+                </div>
+            </div>
+
+            <button class="btn btn-light" type="submit">Поиск</button>
+            <table class="table table-cards">
+                <thead>
+                    <tr>
+                        <th>
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" name="id" value="selectall"/>
+                            </div>
+                        </th>
+                        <th>Алиас</th>
+                        <th>Тема</th>
+                        <th>Создано</th>
+                        <th>Изменено</th>
+                        <th>
+                            <div class="btn-group adaptive-actions" role="group">
+                                <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Действия
+                                </button>
+                                <ul class="dropdown-menu">       
+                                    <li><a class="dropdown-item">Выбрать всё</a></li>
+                                    <li><a class="dropdown-item">Удалить</a></li>
+                                </ul>
+                            </div>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entity in entities %}
+                        <tr>
+                            <td>
+                                <div class="form-check form-check-inline">
+                                    <input type="checkbox"
+                                           class="form-check-input setcms-handlers-click" {% if entity.id.uuid in requestData.ids %}checked{% endif %} 
+                                           autocomplete="off" value="{{ entity.id.uuid }}"
+                                           data-handlers="toogle"
+                                           data-toogle-target="#ids"
+                                           >
+                                </div>
+                            </td>
+                            <td data-label="Алиас">
+                                {{ entity.slug }}
+                            </td>
+                            <td data-label="Тема">
+                                <a href="{{ url('AdminPageRead', {id: entity.id}) }}" >{{ entity.title }}</a>
+                            </td>
+                            <td data-label="Создано">
+                                {{ entity.dateCreated.format('Y-m-d H:i:s') }}
+                            </td>
+                            <td data-label="Изменено">
+                                {{ entity.dateModified.format('Y-m-d H:i:s') }}
+                            </td>
+                            <td>
+                                <div class="btn-group adaptive-actions" role="group">
+                                    <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                        Действия
+                                    </button>
+                                    <ul class="dropdown-menu">       
+                                        {% if can('AdminPageRead') %}
+                                            <li><a class="dropdown-item" href="{{ url('AdminPageRead', {id: entity.id}) }}" >Просмотр</a></li>
+
+                                        {% endif %}
+                                        {% if can('PageReadBySlug') %}
+                                            <li><a class="dropdown-item" href="{{ url('PageReadBySlug', {slug: entity.slug}) }}" >Просмотр 2</a></li>
+
+                                        {% endif %}
+
+                                        {% if can('AdminPageRead') %}
+                                            <li><a class="dropdown-item" href="{{ url('AdminPageEdit', {id: entity.id}) }}">Редактировать</a></li>
+
+                                        {% endif %}
+                                        {% if can('AdminPageDelete') %}
+                                            <li>
+                                                <a class="dropdown-item setcms-handlers-click" 
+                                                   data-handlers="request"
+                                                   data-request-url="{{ url('AdminPageDelete', {id: entity.id}) }}"
+                                                   data-request-method="POST"
+                                                   data-request-on-success="submit"
+                                                   >
+                                                    Удалить
+                                                </a>
+                                            </li>
+
+                                        {% endif %}
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {% include scShortPath('widget/PrivateIndexPagination.twig') %}
+        </form>
+    </div>
+{% endblock %}

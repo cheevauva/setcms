@@ -1,0 +1,28 @@
+{% extends scShortPath(layout ?? 'layout_admin.twig') %}
+
+{% block title %}{{ options.title }} - {{ entity.title }}{% endblock %}
+
+{% block content_toolbar %}
+    {% if can('AdminRAD01Index') %}
+        <a href="{{ url('AdminRAD01Index') }}" class="btn btn-sm btn-outline-secondary">Список</a> 
+    {% endif %}
+    {% if can('AdminRAD01Edit') %}
+        <a href="{{ url('AdminRAD01Edit', {id: entity.id}) }}" class="btn btn-sm btn-outline-secondary">Редактировать</a>
+    {% endif %}
+
+    <setcms-field 
+        type="linkAction" 
+        class="btn btn-sm btn-outline-secondary"
+        method="POST"
+        handler="redirect"
+        action="{{ url('AdminRAD01Delete', {id: entity.id}) }}" 
+        redirect="{{ url('AdminRAD01Index') }}"
+        text="Удалить"
+        access="{{ can('AdminRAD01Delete') }}"
+        >
+    </setcms-field>
+{% endblock %}
+
+{% block content %}
+    <setcms-field type="input" name="field01" label="field01" value="{{ entity.field01 }}"></setcms-field>
+{% endblock %}

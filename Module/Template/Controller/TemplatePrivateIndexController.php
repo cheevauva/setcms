@@ -39,7 +39,7 @@ class TemplatePrivateIndexController extends ControllerViaPSR7
         parent::from($object);
 
         if ($object instanceof TemplateRetrieveManyByCriteriaDAO) {
-            $this->templates = $object->templates;
+            $this->templates = $object->entities;
         }
     }
 
@@ -52,4 +52,5 @@ class TemplatePrivateIndexController extends ControllerViaPSR7
             $object->templates = $this->templates;
         }
     }
+
 }

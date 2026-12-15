@@ -1,0 +1,26 @@
+{% extends scShortPath(layout ?? 'layout_admin.twig') %}
+
+{% block title %}{{ options.title }} - {{ entity.title }}{% endblock %}
+
+{% block content_toolbar %}
+    {% if can('AdminPageIndex') %}
+        <a href="{{ url('AdminPageIndex') }}" class="btn btn-sm btn-outline-secondary">Список</a> 
+    {% endif %}
+    {% if can('AdminPageEdit') %}
+        <a href="{{ url('AdminPageEdit', {id: entity.id}) }}" class="btn btn-sm btn-outline-secondary">Редактировать</a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {% if entity %}
+        <article class="blog-entity">
+            <h2 class="blog-entity-title">{{ entity.title }}</h2>
+            <p class="blog-entity-meta"><a href="#">Admin</a> опубликовал в {{ entity.dateCreated.format('H:i') }} {{ entity.dateCreated.format('d.m.Y') }}</p>
+            <p>
+                {{ entity.slug }}
+                {{ entity.title }}
+                {{ entity.content|raw }}
+            </p>
+        </article>
+    {% endif %}
+{% endblock %}

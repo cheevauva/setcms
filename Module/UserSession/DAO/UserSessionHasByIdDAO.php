@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Module\UserSession\DAO;
 
-use SetCMS\DAO\EntityHasByIdDAO;
-
-class UserSessionHasByIdDAO extends EntityHasByIdDAO
+class UserSessionHasByIdDAO extends \SetCMS\Entity\DAO\EntityHasByIdDAO
 {
 
-    use UserSessionGenericDAO;
+    use \Module\UserSession\Traits\UserSessionDbalDAOTrait;
 }

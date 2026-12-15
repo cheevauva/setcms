@@ -9,11 +9,11 @@ use SetCMS\View\View;
 class UserPublicLogoutView extends View
 {
 
-    use \SetCMS\Traits\RouterTrait;
-    use \SetCMS\Traits\ResponseTrait;
+    use \SetCMS\Traits\TraitsRouter;
+    use \SetCMS\Traits\TraitsResponse;
 
     #[\Override]
-    public function serve(): void
+    protected function run(): void
     {
         $this->response = $this->newResponse()->withStatus(302)->withHeader('Location', $this->router()->generate('Home'));
     }

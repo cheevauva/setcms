@@ -4,48 +4,43 @@ declare(strict_types=1);
 
 namespace Module\Page\DAO;
 
-use Module\Page\PageEntity;
 use SetCMS\Database\DatabaseQueryBuilder;
-use Module\Page\Exception\PageNotFoundException;
+use Module\Page\Mapper\PageFromRowMapper;
+use Module\Page\Entity\PageEntity;
+use Module\Basic\DAO\BasicEntityRetrieveByCriteriaDAO;
 
-class PageRetrieveManyByCriteriaDAO extends \SetCMS\DAO\EntityRetrieveManyByCriteriaDAO
+/**
+ * @extends BasicEntityRetrieveByCriteriaDAO<PageEntity>
+ */
+class PageRetrieveManyByCriteriaDAO extends BasicEntityRetrieveByCriteriaDAO
 {
 
-    use PageCommonDAO;
+    use \Module\Page\Traits\PageDbalDAOTrait;
 
-    public string $slug;
-
-    /**
-     * @var PageEntity[]
-     */
-    public array $pages;
-    public ?PageEntity $page;
+    public ?string $slug;
+    public ?string $title;
 
     #[\Override]
-    public function serve(): void
+    protected function rowToEntity(array $row): PageEntity
     {
-        parent::serve();
-
-        $this->pages = PageEntity::manyAs($this->entities);
-        $this->page = $this->first ? PageEntity::as($this->first) : null;
+        return PageFromRowMapper::call($this, $row)->entity;
     }
 
     #[\Override]
-    protected function createQuery(): DatabaseQueryBuilder
+    protected function createQb(): DatabaseQueryBuilder
     {
-        $qb = parent::createQuery();
+        $qb = parent::createQb();
 
         if (isset($this->slug)) {
-            $qb->andWhere('slug = :slug');
+            $qb->andWhere('slug LIKE :slug');
             $qb->setParameter('slug', $this->slug);
         }
 
-        return $qb;
-    }
+        if (isset($this->title)) {
+            $qb->andWhere('title LIKE :title');
+            $qb->setParameter('title', $this->title);
+        }
 
-    #[\Override]
-    protected function notFoundExcecption(): \Throwable
-    {
-        return new PageNotFoundException();
+        return $qb;
     }
 }

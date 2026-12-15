@@ -4,33 +4,37 @@ declare(strict_types=1);
 
 namespace Module\Menu\DAO;
 
-use SetCMS\DAO\EntityRetrieveByIdDAO;
 use Module\Menu\Entity\MenuEntity;
-use Module\Menu\Exception\MenuNotFoundException;
+use Module\Menu\Mapper\MenuFromRowMapper;
+use SetCMS\Database\DatabaseQueryBuilder;
+use SetCMS\Entity\DAO\EntityRetrieveByCriteriaDAO;
 
-class MenuRetrieveManyByCriteriaDAO extends EntityRetrieveByIdDAO
+/**
+ * @extends EntityRetrieveByCriteriaDAO<MenuEntity>
+ */
+class MenuRetrieveManyByCriteriaDAO extends EntityRetrieveByCriteriaDAO
 {
 
-    use MenuCommonDAO;
+    use \Module\Menu\Traits\MenuDbalDAOTrait;
 
-    /**
-     * @var MenuEntity[]
-     */
-    public array $menus;
-    public ?MenuEntity $menu;
+    public string $slug;
 
     #[\Override]
-    public function serve(): void
+    protected function createQb(): DatabaseQueryBuilder
     {
-        parent::serve();
+        $qb = parent::createQb();
 
-        $this->menu = $this->first ? MenuEntity::as($this->first) : null;
-        $this->menus = MenuEntity::manyAs($this->entities);
+        if (isset($this->slug)) {
+            $qb->andWhere('slug = :slug');
+            $qb->setParameter('slug', $this->slug);
+        }
+
+        return $qb;
     }
 
     #[\Override]
-    protected function notFoundExcecption(): \Throwable
+    protected function rowToEntity(array $row): MenuEntity
     {
-        return new MenuNotFoundException();
+        return MenuFromRowMapper::call($this, $row)->entity;
     }
 }

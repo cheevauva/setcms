@@ -43,17 +43,12 @@ class Bootstrap
         } else {
             $resources = require $this->rootPath() . '/resources/resources.php';
         }
-
+        
         $container = new Container(fn(Container $container) => [
             EventDispatcherInterface::class => fn(Container $container) => new EventDispatcher($container),
             'rootPath' => $this->rootPath(),
             'env' => $this->env(),
-            'events' => $resources['events'],
-            'acl' => $resources['acl'],
-            'routes' => $resources['routes'],
-            'middlewares' => $resources['middlewares'],
-            'exceptionHandlers' => $resources['exceptionHandlers'],
-        ]);
+        ] + $resources);
 
         return $container;
     }

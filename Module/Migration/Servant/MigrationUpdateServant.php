@@ -7,7 +7,7 @@ namespace Module\Migration\Servant;
 use Module\Migration\VO\MigrationCandidateVO;
 use Module\Migration\Entity\MigrationEntity;
 use Module\Migration\DAO\MigrationRunDAO;
-use Module\Migration\DAO\MigrationSaveDAO;
+use Module\Migration\DAO\MigrationCreateDAO;
 use SetCMS\Database\Database;
 
 class MigrationUpdateServant extends \UUA\Servant
@@ -18,23 +18,27 @@ class MigrationUpdateServant extends \UUA\Servant
     public MigrationEntity $migration;
 
     #[\Override]
-    public function serve(): void
+    protected function run(): void
     {
         $start = microtime(true);
 
-        $run = MigrationRunDAO::new($this->container);
+        $run = MigrationRunDAO::new($this);
         $run->db = $this->db;
-        $run->sql = $this->candidate->sql;
+        $run->sql = strtr($this->candidate->sql, [
+            'ADMIN_USER_UUID' => ADMIN_USER_UUID,
+        ]);
         $run->serve();
 
-        $migration = $this->migration = new MigrationEntity();
+        $migration = new MigrationEntity();
         $migration->version = $this->candidate->version;
         $migration->executedAt = new \DateTimeImmutable;
         $migration->executionTime = intval(microtime(true) - $start);
 
-        $save = MigrationSaveDAO::new($this->container);
-        $save->migration = $migration;
+        $save = MigrationCreateDAO::new($this);
+        $save->entity = $migration;
         $save->db = $this->db;
         $save->serve();
+        
+        $this->migration = $migration;
     }
 }

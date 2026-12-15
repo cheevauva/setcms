@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Module\Menu\Controller;
 
+use SetCMS\Compiler;
+use SetCMS\Controller\ControllerBlockViaPSR7;
 use Module\Menu\MenuAction\Entity\MenuActionEntity;
-use Module\Post\Servant\PostMenuActionsByRequestServant;
-use Module\Page\Servant\PageMenuActionsByRequestServant;
+use Module\Menu\MenuAction\Servant\MenuActionsByRequestServant;
 use Module\Menu\View\MenuPublicActionsViaContextView;
+use Module\ACL\VO\ACLRoleVO;
 
-class MenuPublicReadByContextController extends \SetCMS\Controller\ControllerViaPSR7
+class MenuPublicReadByContextController extends ControllerBlockViaPSR7
 {
 
     /**
@@ -21,8 +23,7 @@ class MenuPublicReadByContextController extends \SetCMS\Controller\ControllerVia
     protected function domainUnits(): array
     {
         return [
-            PostMenuActionsByRequestServant::class,
-            PageMenuActionsByRequestServant::class,
+            ...Compiler::singleton($this->container)->getAsArray('menuActions')
         ];
     }
 
@@ -39,22 +40,9 @@ class MenuPublicReadByContextController extends \SetCMS\Controller\ControllerVia
     {
         parent::from($object);
 
-        if ($object instanceof PostMenuActionsByRequestServant) {
-            $this->appendActions($object->actions);
+        if ($object instanceof MenuActionsByRequestServant) {
+            array_push($this->items, ...$object->actions);
         }
-
-        if ($object instanceof PageMenuActionsByRequestServant) {
-            $this->appendActions($object->actions);
-        }
-    }
-
-    /**
-     * @param MenuActionEntity[] $actions
-     * @return void
-     */
-    protected function appendActions(array $actions): void
-    {
-        $this->items = array_merge($this->items, $actions);
     }
 
     #[\Override]
@@ -62,12 +50,9 @@ class MenuPublicReadByContextController extends \SetCMS\Controller\ControllerVia
     {
         parent::to($object);
 
-        if ($object instanceof PostMenuActionsByRequestServant) {
-            $object->ctx = $this->ctx;
-        }
-
-        if ($object instanceof PageMenuActionsByRequestServant) {
-            $object->ctx = $this->ctx;
+        if ($object instanceof MenuActionsByRequestServant) {
+            $object->role = ACLRoleVO::fromRequest($this->request);
+            $object->rootContext = $this->rootContext;
         }
 
         if ($object instanceof MenuPublicActionsViaContextView) {

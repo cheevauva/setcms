@@ -12,5 +12,6 @@ class UserSessionEntity extends Entity
 
     public string $device;
     public UUID $userId;
-    public \DateTimeInterface $dateExpiries;
+    public \DateTimeImmutable $dateExpiries;
+    public \DateTimeImmutable $dateCreated;
 }

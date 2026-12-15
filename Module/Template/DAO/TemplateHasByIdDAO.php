@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Module\Template\DAO;
 
-use SetCMS\DAO\EntityHasByIdDAO;
-
-class TemplateHasByIdDAO extends EntityHasByIdDAO
+class TemplateHasByIdDAO extends \SetCMS\Entity\DAO\EntityHasByIdDAO
 {
 
-    use TemplateCommonDAO;
+    use \Module\Template\Traits\TemplateDbalDAOTrait;
 }

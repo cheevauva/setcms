@@ -5,42 +5,42 @@ declare(strict_types=1);
 namespace Module\User\DAO;
 
 use Module\User\Entity\UserEntity;
-use Module\User\Exception\UserNotFoundException;
+use SetCMS\Entity\DAO\EntityRetrieveByCriteriaDAO;
+use Module\User\Mapper\UserFromRowMapper;
+use SetCMS\Database\DatabaseQueryBuilder;
 
-class UserRetrieveManyByCriteriaDAO extends \SetCMS\DAO\EntityRetrieveManyByCriteriaDAO
+/**
+ * @extends EntityRetrieveByCriteriaDAO<UserEntity>
+ */
+class UserRetrieveManyByCriteriaDAO extends EntityRetrieveByCriteriaDAO
 {
 
-    use UserCommonDAO;
+    use \Module\User\Traits\UserDbalTrait;
 
-    public string $email;
-    public string $username;
+    public ?string $email;
+    public ?string $username;
 
-    /**
-     * @var UserEntity[]
-     */
-    public array $users;
-    public ?UserEntity $user;
-
-    #[\Override]
-    public function serve(): void
+   #[\Override]
+     protected function createQb(): DatabaseQueryBuilder
     {
+        $qb = parent::createQb();
+
         if (isset($this->username)) {
-            $this->criteria['username'] = $this->username;
+            $qb->andWhere('username LIKE :username');
+            $qb->setParameter('username', $this->username);
         }
 
         if (isset($this->email)) {
-            $this->criteria['email'] = $this->email;
+            $qb->andWhere('email LIKE :email');
+            $qb->setParameter('email', $this->email);
         }
 
-        parent::serve();
-
-        $this->users = UserEntity::manyAs($this->entities);
-        $this->user = $this->first ? UserEntity::as($this->first) : null;
+        return $qb;
     }
 
     #[\Override]
-    protected function notFoundExcecption(): UserNotFoundException
+    protected function rowToEntity(array $row): UserEntity
     {
-        return new UserNotFoundException();
+        return UserFromRowMapper::call($this, $row)->entity;
     }
 }

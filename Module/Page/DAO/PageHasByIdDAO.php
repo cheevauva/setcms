@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Module\Page\DAO;
 
-use SetCMS\DAO\EntityHasByIdDAO;
-
-class PageHasByIdDAO extends EntityHasByIdDAO
+class PageHasByIdDAO extends \SetCMS\Entity\DAO\EntityHasByIdDAO
 {
 
-    use PageCommonDAO;
+    use \Module\Page\Traits\PageDbalDAOTrait;
 }

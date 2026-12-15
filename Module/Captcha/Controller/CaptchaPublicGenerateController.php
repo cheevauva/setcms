@@ -5,28 +5,20 @@ declare(strict_types=1);
 namespace Module\Captcha\Controller;
 
 use SetCMS\Controller\ControllerViaPSR7;
-use Module\Captcha\CaptchaEntity;
-use Module\Captcha\DAO\CaptchaSaveDAO;
+use Module\Captcha\Entity\CaptchaEntity;
+use Module\Captcha\DAO\CaptchaCreateDAO;
 use Module\Captcha\View\CaptchaPublicGenerateView;
 
 class CaptchaPublicGenerateController extends ControllerViaPSR7
 {
 
-    protected CaptchaEntity $captcha;
-
-    #[\Override]
-    protected function init(): void
-    {
-        parent::init();
-
-        $this->captcha = new CaptchaEntity();
-    }
+    protected CaptchaEntity $entity;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
-            CaptchaSaveDAO::class,
+            CaptchaCreateDAO::class,
         ];
     }
 
@@ -43,14 +35,22 @@ class CaptchaPublicGenerateController extends ControllerViaPSR7
     {
         parent::to($object);
 
-        if ($object instanceof CaptchaSaveDAO) {
-            $object->captcha = $this->captcha;
+        if ($object instanceof CaptchaCreateDAO) {
+            $object->entity = new CaptchaEntity();
         }
 
         if ($object instanceof CaptchaPublicGenerateView) {
-            $object->captcha = $this->captcha;
-            $object->includeLines = boolval($this->env()['CAPTCHA_GENERATE_LINES'] ?? true);
-            $object->includePixels = boolval($this->env()['CAPTCHA_GENERATE_PIXELS'] ?? true);
+            $object->captcha = $this->entity;
+        }
+    }
+
+    #[\Override]
+    public function from(object $object): void
+    {
+        parent::from($object);
+
+        if ($object instanceof CaptchaCreateDAO) {
+            $this->entity = $object->entity;
         }
     }
 }

@@ -4,35 +4,20 @@ declare(strict_types=1);
 
 namespace Module\Post\Servant;
 
-use SetCMS\UUID;
-use Module\Post\PostEntity;
-use Module\Post\DAO\PostRetrieveManyByCriteriaDAO;
-use Module\Post\DAO\PostSaveDAO;
-use Module\Post\Exception\PostNotFoundException;
+use Module\Post\Servant\PostGetByIdServant;
+use Module\Post\DAO\PostUpdateDAO;
 
 class PostDeleteServant extends \UUA\Servant
 {
 
-    public ?PostEntity $post = null;
-    public ?UUID $id = null;
+    use \SetCMS\Traits\TraitsCallWithUUID;
 
-    public function serve(): void
+    #[\Override]
+    protected function run(): void
     {
-        $postById = PostRetrieveManyByCriteriaDAO::new($this->container);
-        $postById->id = $this->id ?? ($this->post->id ?? throw new \RuntimeException('id is undefined'));
-        $postById->serve();
+        $entity = PostGetByIdServant::call($this, $this->id)->entity;
+        $entity->markDeleted();
 
-        if (!$postById->post) {
-            throw new PostNotFoundException;
-        }
-
-        $post = PostEntity::as($postById->post);
-        $post->deleted = true;
-
-        $save = PostSaveDAO::new($this->container);
-        $save->post = $post;
-        $save->serve();
-
-        $this->post = $post;
+        PostUpdateDAO::call($this, $entity);
     }
 }

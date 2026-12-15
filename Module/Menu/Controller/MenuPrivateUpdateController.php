@@ -5,53 +5,33 @@ declare(strict_types=1);
 namespace Module\Menu\Controller;
 
 use Module\Menu\DAO\MenuRetrieveManyByCriteriaDAO;
-use Module\Menu\DAO\MenuSaveDAO;
+use Module\Menu\DAO\MenuUpdateDAO;
 use Module\Menu\Entity\MenuEntity;
 use Module\Menu\View\MenuPrivateUpdateView;
-use Module\Menu\Exception\MenuParamsInvalidJsonException;
+use Module\Menu\Mapper\MenuFromRequestMapper;
 
 class MenuPrivateUpdateController extends \SetCMS\Controller\ControllerViaPSR7
 {
 
-    protected MenuEntity $menu;
-    protected MenuEntity $newMenu;
+    protected MenuEntity $entity;
+    protected MenuEntity $newEntity;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
+            MenuFromRequestMapper::class,
             MenuRetrieveManyByCriteriaDAO::class,
-            MenuSaveDAO::class,
+            MenuUpdateDAO::class,
         ];
     }
 
     #[\Override]
-    public function from(object $object): void
+    protected function viewUnits(): array
     {
-        parent::from($object);
-
-        if ($object instanceof MenuRetrieveManyByCriteriaDAO) {
-            $this->menu = MenuEntity::as($object->menu);
-        }
-    }
-
-    #[\Override]
-    protected function process(): void
-    {
-        $validation = $this->validation($this->request->getParsedBody());
-
-        $this->newMenu = new MenuEntity();
-        $this->newMenu->id = $validation->uuid('menu.id')->notEmpty()->val();
-        $this->newMenu->route = $validation->string('menu.route')->notEmpty()->val();
-        $this->newMenu->label = $validation->string('menu.label')->notEmpty()->val();
-
-        $params = $validation->string('menu.params')->notEmpty()->val();
-        
-        if (!json_validate($params)) {
-            throw new MenuParamsInvalidJsonException('Невалидный json');
-        }
-         
-        $this->newMenu->params = json_decode($params, true) ?? [];
+        return [
+            MenuPrivateUpdateView::class,
+        ];
     }
 
     #[\Override]
@@ -60,15 +40,33 @@ class MenuPrivateUpdateController extends \SetCMS\Controller\ControllerViaPSR7
         parent::to($object);
 
         if ($object instanceof MenuRetrieveManyByCriteriaDAO) {
-            $object->id = $this->newMenu->id;
+            $object->id = $this->newEntity->id;
+            $object->limit = 1;
         }
 
-        if ($object instanceof MenuSaveDAO) {
-            $object->menu = $this->menu;
+        if ($object instanceof MenuUpdateDAO) {
+            $object->entity = $this->entity;
+            $object->entity->label = $this->newEntity->label;
+            $object->entity->route = $this->newEntity->route;
+            $object->entity->params = $this->newEntity->params;
         }
-        
+
         if ($object instanceof MenuPrivateUpdateView) {
-            $object->menu = $this->menu;
+            $object->entity = $this->entity;
+        }
+    }
+
+    #[\Override]
+    public function from(object $object): void
+    {
+        parent::from($object);
+
+        if ($object instanceof MenuRetrieveManyByCriteriaDAO) {
+            $this->entity = $object->entityOne;
+        }
+
+        if ($object instanceof MenuFromRequestMapper) {
+            $this->newEntity = $object->entity;
         }
     }
 }

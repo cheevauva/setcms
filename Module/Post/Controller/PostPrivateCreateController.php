@@ -4,22 +4,28 @@ declare(strict_types=1);
 
 namespace Module\Post\Controller;
 
-use Module\Post\PostEntity;
-use Module\Post\Servant\PostCreateServant;
+use SetCMS\Controller\ControllerViaPSR7;
+use Module\Post\Entity\PostEntity;
+use Module\Post\Servant\PostSaveServant;
 use Module\Post\View\PostPrivateCreateView;
+use Module\Post\Mapper\PostFromRequestMapper;
+use Module\User\Entity\UserEntity;
+use Module\User\Mapper\UserCurrentFromRequestMapper;
+use Module\Post\Exception\PostAlreadyExistsBySlugException;
 
-class PostPrivateCreateController extends PostPrivateController
+class PostPrivateCreateController extends ControllerViaPSR7
 {
 
-    use \Module\User\Traits\UserCurrentTrait;
-    
-    protected PostEntity $post;
+    protected PostEntity $entity;
+    protected UserEntity $user;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
-            PostCreateServant::class,
+            UserCurrentFromRequestMapper::class,
+            PostFromRequestMapper::class,
+            PostSaveServant::class,
         ];
     }
 
@@ -32,31 +38,42 @@ class PostPrivateCreateController extends PostPrivateController
     }
 
     #[\Override]
-    protected function process(): void
-    {
-        $body = $this->request->getParsedBody() ?? [];
-
-        $validation = $this->validation($body);
-        $validation->array('post')->notEmpty()->validate();
-
-        $this->post = new PostEntity();
-        $this->post->id = $validation->uuid('post.id')->val();
-        $this->post->title = $validation->string('post.title')->notEmpty()->val();
-        $this->post->slug = $validation->string('post.slug')->notEmpty()->val();
-        $this->post->message = $validation->string('post.message')->notEmpty()->val();
-        $this->post->createdUserId = $this->currentUser()->id;
-    }
-
     public function to(object $object): void
     {
         parent::to($object);
 
-        if ($object instanceof PostCreateServant) {
-            $object->post = $this->post;
+        if ($object instanceof PostSaveServant) {
+            $object->entity = $this->entity;
+            $object->entity->createdBy = $this->user->id;
+            $object->entity->modifiedBy = $this->user->id;
         }
 
         if ($object instanceof PostPrivateCreateView) {
-            $object->post = $this->post;
+            $object->entity = $this->entity;
+        }
+    }
+
+    #[\Override]
+    protected function catch(\Throwable $object): void
+    {
+        parent::catch($object);
+
+        if ($object instanceof PostAlreadyExistsBySlugException) {
+            $this->messages[$object] = 'entity.slug';
+        }
+    }
+
+    #[\Override]
+    public function from(object $object): void
+    {
+        parent::from($object);
+
+        if ($object instanceof UserCurrentFromRequestMapper) {
+            $this->user = $object->user;
+        }
+
+        if ($object instanceof PostFromRequestMapper) {
+            $this->entity = $object->entity;
         }
     }
 }

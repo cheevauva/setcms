@@ -13,25 +13,10 @@ use SetCMS\Controller\Exception\ControllerUnitMustBeInstanceofUnitException;
 abstract class Controller extends Unit implements ContainerConstructInterface, ContractObjectInteraction
 {
 
-    use \UUA\Traits\AsTrait;
-    use \UUA\Traits\ContainerTrait;
-    use \UUA\Traits\BuildTrait;
     use \UUA\Traits\EventDispatcherTrait;
     use \UUA\Traits\EnvTrait;
-    use \SetCMS\Traits\ValidationTrait;
 
-    public string $name;
-
-    /**
-     * @var array<string, mixed>
-     */
-    public array $params = [];
     public protected(set) bool $hasACLCheck = true;
-
-    /**
-     * @var array<string, mixed|object>
-     */
-    public array $ctx = [];
 
     /**
      * @var SplObjectStorage<\Throwable|object, mixed>
@@ -43,19 +28,13 @@ abstract class Controller extends Unit implements ContainerConstructInterface, C
      */
     protected SplObjectStorage $exceptions;
 
-    abstract protected function process(): void;
-
-    protected function init(): void
-    {
-        $this->messages = new SplObjectStorage();
-        $this->exceptions = new SplObjectStorage();
-    }
-
+    #[\Override]
     public function from(object $object): void
     {
         
     }
 
+    #[\Override]
     public function to(object $object): void
     {
         
@@ -67,7 +46,7 @@ abstract class Controller extends Unit implements ContainerConstructInterface, C
     }
 
     /**
-     * @return string[]
+     * @return class-string[]
      */
     protected function domainUnits(): array
     {
@@ -75,40 +54,49 @@ abstract class Controller extends Unit implements ContainerConstructInterface, C
     }
 
     /**
-     * @return string[]
+     * @return class-string[]
      */
     protected function viewUnits(): array
     {
         return [];
     }
 
-    /**
-     * @return string[]
-     */
-    protected function mixtures(): array
-    {
-        return [];
-    }
-
     #[\Override]
-    public function serve(): void
+    protected function run(): void
     {
+        $this->messages = new SplObjectStorage();
+        $this->exceptions = new SplObjectStorage();
+
+        $domainUnits = $this->overrideDomainUnits($this->domainUnits());
+        $viewUnits = $this->overrideViewUnits($this->viewUnits());
+
         try {
-            $this->onBeforeServe();
-            $this->process();
-            $this->multiserveUnits($this->domainUnits());
+            $this->runUnits($domainUnits, $this->stopRunningDomainUnits(...));
         } catch (\Throwable $ex) {
-            $this->exceptions->attach($ex);
+            $this->exceptions->offsetSet($ex);
             $this->catch($ex);
         }
 
         $this->throwUncatchedExceptions();
-        $this->multiserveUnits($this->viewUnits(), false);
+        $this->runUnits($viewUnits, $this->stopRunningViewUnits(...));
     }
 
-    protected function onBeforeServe(): void
+    /**
+     * @param class-string[] $domainUnits
+     * @return class-string[]
+     */
+    protected function overrideDomainUnits(array $domainUnits): array
     {
-        
+        return $domainUnits;
+    }
+
+    /**
+     * @param class-string[] $viewUnits
+     * @return class-string[]
+     */
+    protected function overrideViewUnits(array $viewUnits): array
+    {
+        return $viewUnits;
     }
 
     protected function throwUncatchedExceptions(): void
@@ -120,7 +108,7 @@ abstract class Controller extends Unit implements ContainerConstructInterface, C
         while ($this->exceptions->valid()) {
             $uncatchedMessage = $this->exceptions->current();
 
-            if (!$this->messages->contains($uncatchedMessage)) {
+            if (!$this->messages->offsetExists($uncatchedMessage)) {
                 throw $uncatchedMessage;
             }
 
@@ -128,17 +116,27 @@ abstract class Controller extends Unit implements ContainerConstructInterface, C
         }
     }
 
+    protected function stopRunningDomainUnits(): bool
+    {
+        return $this->messages->count() !== 0;
+    }
+
+    protected function stopRunningViewUnits(): bool
+    {
+        return false;
+    }
+
     /**
-     * @param array<Unit>|array<int, string> $units
+     * @param array<Unit>|array<int, class-string> $units
      * @return void
      */
-    protected function multiserveUnits(array $units, bool $breakIfMessages = true): void
+    protected function runUnits(array $units, \Closure $stopRunningUnits): void
     {
-        if ($breakIfMessages && $this->messages->count()) {
-            return;
-        }
-
         foreach ($units as $unit) {
+            if (($stopRunningUnits)()) {
+                return;
+            }
+
             if (is_string($unit)) {
                 $unit = $unit::new($this->container);
             }
@@ -150,27 +148,6 @@ abstract class Controller extends Unit implements ContainerConstructInterface, C
             $this->to($unit);
             $unit->serve();
             $this->from($unit);
-
-            if ($breakIfMessages && $this->messages->count()) {
-                return;
-            }
         }
-    }
-
-    /**
-     * @return SplObjectStorage<\Throwable|object, mixed>
-     */
-    #[\Override]
-    protected function getMessages(): SplObjectStorage
-    {
-        return $this->messages;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    protected function ctx(): array
-    {
-        return $this->ctx;
     }
 }

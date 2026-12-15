@@ -4,21 +4,19 @@ declare(strict_types=1);
 
 namespace Module\Email\Servant;
 
+use Module\Email\Servant\EmailSaveServant;
 use Module\Email\Entity\EmailEntity;
-use Module\Email\DAO\EmailSaveDAO;
 
 class EmailSendServant extends \UUA\Servant
 {
 
-    public bool $immediate = false;
     public EmailEntity $email;
+    public bool $immediate = false;
 
     #[\Override]
-    public function serve(): void
+    protected function run(): void
     {
-        $save = EmailSaveDAO::new($this->container);
-        $save->email = $this->email;
-        $save->serve();
+        EmailSaveServant::call($this, $this->email);
 
         if ($this->immediate) {
             // отправка почты

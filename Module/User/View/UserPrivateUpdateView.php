@@ -9,5 +9,5 @@ use Module\User\Entity\UserEntity;
 class UserPrivateUpdateView extends \SetCMS\View\ViewJson
 {
 
-    public UserEntity $user;
+    public UserEntity $entity;
 }

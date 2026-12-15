@@ -7,21 +7,23 @@ namespace Module\Template\Controller;
 use SetCMS\Controller\ControllerViaPSR7;
 use Module\Template\Entity\TemplateEntity;
 use Module\Template\DAO\TemplateRetrieveManyByCriteriaDAO;
-use Module\Template\Servant\TemplateUpdateServant;
+use Module\Template\DAO\TemplateUpdateDAO;
 use Module\Template\View\TemplatePrivateUpdateView;
+use Module\Template\Mapper\TemplateFromRequestMapper;
 
 class TemplatePrivateUpdateController extends ControllerViaPSR7
 {
 
-    protected TemplateEntity $template;
+    protected TemplateEntity $entity;
     protected TemplateEntity $newtemplate;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
+            TemplateFromRequestMapper::class,
             TemplateRetrieveManyByCriteriaDAO::class,
-            TemplateUpdateServant::class,
+            TemplateUpdateDAO::class,
         ];
     }
 
@@ -34,33 +36,24 @@ class TemplatePrivateUpdateController extends ControllerViaPSR7
     }
 
     #[\Override]
-    protected function process(): void
-    {
-        $validation = $this->validation($this->request->getParsedBody());
-
-        $this->newtemplate = new TemplateEntity;
-        $this->newtemplate->id = $validation->uuid('template.id')->notEmpty()->val();
-        $this->newtemplate->template = $validation->string('template.template')->notEmpty()->val();
-        $this->newtemplate->slug = $validation->string('template.slug')->notEmpty()->val();
-        $this->newtemplate->title = $validation->string('template.title')->notEmpty()->val();
-    }
-
-    #[\Override]
     public function to(object $object): void
     {
         parent::to($object);
 
         if ($object instanceof TemplateRetrieveManyByCriteriaDAO) {
             $object->id = $this->newtemplate->id;
-            $object->orThrow = true;
+            $object->limit = 1;
         }
 
-        if ($object instanceof TemplateUpdateServant) {
-            $object->template = $this->template;
+        if ($object instanceof TemplateUpdateDAO) {
+            $entity = $object->entity = $this->entity;
+            $entity->template = $this->newtemplate->template;
+            $entity->title = $this->newtemplate->title;
+            $entity->slug = $this->newtemplate->slug;
         }
 
         if ($object instanceof TemplatePrivateUpdateView) {
-            $object->template = $this->template ?? null;
+            $object->entity = $this->entity;
         }
     }
 
@@ -70,8 +63,11 @@ class TemplatePrivateUpdateController extends ControllerViaPSR7
         parent::from($object);
 
         if ($object instanceof TemplateRetrieveManyByCriteriaDAO) {
-            $this->template = TemplateEntity::as($object->template);
-            $this->template->template = $this->newtemplate->template;
+            $this->entity = $object->entityOne;
+        }
+
+        if ($object instanceof TemplateFromRequestMapper) {
+            $this->newtemplate = $object->entity;
         }
     }
 }

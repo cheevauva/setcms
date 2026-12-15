@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace Module\Post\View;
 
-use SetCMS\View\ViewTwig;
-use SetCMS\View\ViewJson;
+use Module\Post\Entity\PostEntity;
+use Module\Basic\View\BasicPrivateIndexView;
 
-class PostPrivateIndexView extends ViewTwig
+/**
+ * @extends BasicPrivateIndexView<PostEntity>
+ */
+class PostPrivateIndexView extends BasicPrivateIndexView
 {
-
-    /**
-     * @var \Module\Post\PostEntity[]
-     */
-    public array $posts = [];
+    
 }

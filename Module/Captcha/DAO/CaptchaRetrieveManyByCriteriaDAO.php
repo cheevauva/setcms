@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace Module\Captcha\DAO;
 
-use Module\Captcha\Exception\CaptchaNotFoundException;
+use SetCMS\Entity\DAO\EntityRetrieveByCriteriaDAO;
+use Module\Captcha\Mapper\CaptchaFromRowMapper;
+use Module\Captcha\Entity\CaptchaEntity;
 
-class CaptchaRetrieveManyByCriteriaDAO extends \SetCMS\DAO\EntityRetrieveManyByCriteriaDAO
+/**
+ * @extends EntityRetrieveByCriteriaDAO<CaptchaEntity>
+ */
+class CaptchaRetrieveManyByCriteriaDAO extends EntityRetrieveByCriteriaDAO
 {
 
-    use CaptchaCommonDAO;
+    use \Module\Captcha\Traits\CaptchaDbalDAOTrait;
 
     #[\Override]
-    protected function notFoundExcecption(): CaptchaNotFoundException
+    protected function rowToEntity(array $row): CaptchaEntity
     {
-        return new CaptchaNotFoundException();
+        return CaptchaFromRowMapper::call($this, $row)->entity;
     }
 }

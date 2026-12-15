@@ -6,5 +6,9 @@ namespace Module\Post\Exception;
 
 class PostNotFoundException extends PostException
 {
-    
+
+    /**
+     * @var string
+     */
+    protected $message = 'Запись не найдена';
 }

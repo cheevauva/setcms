@@ -4,23 +4,35 @@ declare(strict_types=1);
 
 namespace Module\Page\Controller;
 
-use Module\Page\PageEntity;
-use Module\Page\DAO\PageRetrieveManyByCriteriaDAO;
-use Module\Page\DAO\PageSaveDAO;
+use SetCMS\Controller\ControllerViaPSR7;
+use SetCMS\UUID;
+use Module\Page\Entity\PageEntity;
+use Module\Page\Servant\PageGetByIdServant;
+use Module\Page\Servant\PageSaveServant;
 use Module\Page\View\PagePrivateUpdateView;
+use Module\Page\Mapper\PageFromRequestMapper;
+use Module\Page\Exception\PageAlreadyExistsBySlugException;
+use SetCMS\Request\Mapper\RequestToIdMapper;
+use Module\User\Mapper\UserCurrentFromRequestMapper;
+use Module\User\Entity\UserEntity;
 
-class PagePrivateUpdateController extends \SetCMS\Controller\ControllerViaPSR7
+class PagePrivateUpdateController extends ControllerViaPSR7
 {
 
-    protected PageEntity $page;
-    protected PageEntity $newPage;
+    public UUID $id;
+    public PageEntity $entity;
+    public PageEntity $newEntity;
+    public UserEntity $user;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
-            PageRetrieveManyByCriteriaDAO::class,
-            PageSaveDAO::class,
+            RequestToIdMapper::class,
+            PageFromRequestMapper::class,
+            UserCurrentFromRequestMapper::class,
+            PageGetByIdServant::class,
+            PageSaveServant::class,
         ];
     }
 
@@ -33,33 +45,35 @@ class PagePrivateUpdateController extends \SetCMS\Controller\ControllerViaPSR7
     }
 
     #[\Override]
-    protected function process(): void
-    {
-        $validation = $this->validation($this->request->getParsedBody());
-
-        $this->newPage = new PageEntity();
-        $this->newPage->id = $validation->uuid('page.id')->notEmpty()->val();
-        $this->newPage->slug = $validation->string('page.slug')->notEmpty()->val();
-        $this->newPage->title = $validation->string('page.title')->notEmpty()->val();
-        $this->newPage->content = $validation->string('page.content')->notEmpty()->val();
-    }
-
-    #[\Override]
     public function to(object $object): void
     {
         parent::to($object);
 
-        if ($object instanceof PageRetrieveManyByCriteriaDAO) {
-            $object->id = $this->newPage->id;
-            $object->orThrow = true;
+        if ($object instanceof PageGetByIdServant) {
+            $object->id = $this->id;
         }
 
-        if ($object instanceof PageSaveDAO) {
-            $object->page = $this->page;
+        if ($object instanceof PageSaveServant) {
+            $entity = $object->entity = $this->entity;
+            $entity->slug = $this->newEntity->slug;
+            $entity->title = $this->newEntity->title;
+            $entity->content = $this->newEntity->content;
+            $entity->modifiedBy = $this->user->id;
+            $entity->dateModified = new \DateTimeImmutable;
         }
 
         if ($object instanceof PagePrivateUpdateView) {
-            $object->page = $this->page;
+            $object->entity = $this->entity;
+        }
+    }
+
+    #[\Override]
+    protected function catch(\Throwable $object): void
+    {
+        parent::catch($object);
+
+        if ($object instanceof PageAlreadyExistsBySlugException) {
+            $this->messages[$object] = 'entity.slug';
         }
     }
 
@@ -67,12 +81,21 @@ class PagePrivateUpdateController extends \SetCMS\Controller\ControllerViaPSR7
     public function from(object $object): void
     {
         parent::from($object);
-        
-        if ($object instanceof PageRetrieveManyByCriteriaDAO) {
-            $this->page = PageEntity::as($object->page);
-            $this->page->content = $this->newPage->content;
-            $this->page->slug = $this->newPage->slug;
-            $this->page->title = $this->newPage->title;
+
+        if ($object instanceof PageGetByIdServant) {
+            $this->entity = $object->entity;
+        }
+
+        if ($object instanceof PageFromRequestMapper) {
+            $this->newEntity = $object->entity;
+        }
+
+        if ($object instanceof UserCurrentFromRequestMapper) {
+            $this->user = $object->user;
+        }
+
+        if ($object instanceof RequestToIdMapper) {
+            $this->id = $object->id;
         }
     }
 }

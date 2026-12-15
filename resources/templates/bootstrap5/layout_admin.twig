@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <base href="{{ scBaseUrl() }}"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{{ title }}</title>
+    </head>
+    <body>
+        <header class="navbar sticky-top flex-md-nowrap p-2 navbar-light bg-light">
+            <a class="navbar-brand col-md-3 col-lg-2 me-0 px-3" href="{{ url('AdminHome') }}">SetCMS</a>
+            <button class="navbar-toggler d-md-none collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <input class="form-control form-control-dark w-100" type="text" placeholder="Search" aria-label="Search">
+        </header>
+        <div class="container-fluid">
+            <div class="row">
+                <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block  sidebar collapse bg-light">
+                    <div class="nav-item text-nowrap">
+                        <a class="nav-link px-3" href="{{ url('Home') }}">Home</a>
+                    </div>
+                    {{ getHtml('/~/menu') }}
+                    <div class="nav-item text-nowrap">
+                        <a class="nav-link px-3" href="{{ url('UserLogout') }}">Выйти</a>
+                    </div>
+                </nav>
+
+                <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom"> 
+                        <h1 class="h2">{% block content_title %}content_title{% endblock %}</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <div class="btn-group me-2">
+                                {% block content_toolbar %}content_toolbar{% endblock %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="g-3">
+                        {% if scope.hasMessages() %}
+                            {% for message in scope.getMessages() %}
+                                <div class="alert alert-danger" role="alert">
+                                    {{ message.field }}: {{ message.message }} <br/>
+                                </div>
+                            {% endfor %} 
+                        {% endif %}
+                        {% block content %}{% endblock %}
+                    </div>
+
+                </main>
+            </div>
+        </div>
+        {% include scShortPath('assets.twig') %}
+    </body>
+</html>

@@ -9,17 +9,19 @@ use SetCMS\Controller\ControllerViaPSR7;
 use Module\Email\Entity\EmailEntity;
 use Module\Email\DAO\EmailRetrieveManyByCriteriaDAO;
 use Module\Email\View\EmailPrivateReadView;
+use SetCMS\Request\Mapper\RequestToIdMapper;
 
 class EmailPrivateReadController extends ControllerViaPSR7
 {
 
-    protected EmailEntity $email;
+    protected EmailEntity $entity;
     protected UUID $id;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
+            RequestToIdMapper::class,
             EmailRetrieveManyByCriteriaDAO::class,
         ];
     }
@@ -33,25 +35,17 @@ class EmailPrivateReadController extends ControllerViaPSR7
     }
 
     #[\Override]
-    protected function process(): void
-    {
-        $validation = $this->validation($this->params);
-
-        $this->id = $validation->uuid('id')->notEmpty()->notQuiet()->val();
-    }
-
-    #[\Override]
     public function to(object $object): void
     {
         parent::to($object);
 
         if ($object instanceof EmailRetrieveManyByCriteriaDAO) {
             $object->id = $this->id;
-            $object->orThrow = true;
+            $object->limit = 1;
         }
 
         if ($object instanceof EmailPrivateReadView) {
-            $object->email = $this->email;
+            $object->entity = $this->entity;
         }
     }
 
@@ -61,7 +55,11 @@ class EmailPrivateReadController extends ControllerViaPSR7
         parent::from($object);
 
         if ($object instanceof EmailRetrieveManyByCriteriaDAO) {
-            $this->email = EmailEntity::as($object->email);
+            $this->entity = $object->entityOne;
+        }
+
+        if ($object instanceof RequestToIdMapper) {
+            $this->id = $object->id;
         }
     }
 }

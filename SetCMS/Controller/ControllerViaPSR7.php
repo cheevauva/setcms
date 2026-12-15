@@ -8,31 +8,29 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use SetCMS\View\View;
 use SetCMS\Responder;
-use UUA\Unit;
-use SetCMS\Controller\Event\ControllerOnBeforeServeEvent;
+use SetCMS\View\ViewJsonErrorHandler;
+use SetCMS\View\ViewHtmlErrorHandler;
+use SetCMS\Request\Mapper\RequestMapper;
 
 abstract class ControllerViaPSR7 extends Controller
 {
 
-    public ServerRequestInterface $request;
-    public protected(set) ResponseInterface $response;
+    use \UUA\Traits\AttributesTrait;
+    use \SetCMS\Traits\TraitsWrappingWithParent;
 
-    #[\Override]
-    protected function process(): void
-    {
-        // use $this->validate($this->request->getParsedBody() ?: [])
-    }
+    public ServerRequestInterface $request;
+    public protected(set) ?ResponseInterface $response = null;
 
     #[\Override]
     public function from(object $object): void
     {
         parent::from($object);
 
-        if ($object instanceof View && isset($object->response)) {
+        if ($object instanceof View) {
             $this->response = $object->response;
         }
 
-        if ($object instanceof Responder && isset($object->response)) {
+        if ($object instanceof Responder) {
             $this->response = $object->response;
         }
     }
@@ -42,42 +40,50 @@ abstract class ControllerViaPSR7 extends Controller
     {
         parent::to($object);
 
+        if ($object instanceof RequestMapper) {
+            $object->request = $this->request;
+            $object->messages = $this->messages;
+        }
+
         if ($object instanceof Responder) {
-            $object->ctx = $this->ctx;
+            $object->request = $this->request;
             $object->messages = $this->messages;
         }
 
         if ($object instanceof View) {
-            $object->ctx = $this->ctx;
+            $object->request = $this->request;
             $object->messages = $this->messages;
         }
     }
 
     #[\Override]
-    protected function onBeforeServe(): void
+    protected function stopRunningViewUnits(): bool
     {
-        $onBeforeServe = new ControllerOnBeforeServeEvent();
-        $onBeforeServe->controller = $this;
-        $onBeforeServe->ctx = $this->ctx;
-        $onBeforeServe->route = $this->name;
-        $onBeforeServe->dispatch($this->eventDispatcher());
+        if (isset($this->response)) {
+            return true;
+        }
+
+        return parent::stopRunningViewUnits();
+    }
+
+    #[\Override]
+    protected function overrideViewUnits(array $viewUnits): array
+    {
+        return [
+            $this->errorHandlerView(),
+            ...$viewUnits,
+        ];
     }
 
     /**
-     * @return array<string|Unit>
+     * @return class-string
      */
-    #[\Override]
-    protected function domainUnits(): array
+    protected function errorHandlerView(): string
     {
-        return [];
-    }
+        if (str_contains($this->request->getHeaderLine('Accept'), 'json')) {
+            return ViewJsonErrorHandler::class;
+        }
 
-    /**
-     * @return array<string|Unit>
-     */
-    #[\Override]
-    protected function viewUnits(): array
-    {
-        return [];
+        return ViewHtmlErrorHandler::class;
     }
 }

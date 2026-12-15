@@ -4,22 +4,23 @@ declare(strict_types=1);
 
 namespace Module\User\Controller;
 
+use Module\Basic\Controller\BasicIndexController;
 use Module\User\DAO\UserRetrieveManyByCriteriaDAO;
+use Module\User\Mapper\UserIndexFromRequestMapper;
 use Module\User\Entity\UserEntity;
 use Module\User\View\UserPrivateIndexView;
 
-class UserPrivateIndexController extends UserPrivateController
+class UserPrivateIndexController extends BasicIndexController
 {
 
-    /**
-     * @var UserEntity[]
-     */
-    protected array $users = [];
+    public ?string $email;
+    public ?string $username;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
+            UserIndexFromRequestMapper::class,
             UserRetrieveManyByCriteriaDAO::class,
         ];
     }
@@ -36,9 +37,10 @@ class UserPrivateIndexController extends UserPrivateController
     public function to(object $object): void
     {
         parent::to($object);
-        
-        if ($object instanceof UserPrivateIndexView) {
-            $object->users = $this->users;
+
+        if ($object instanceof UserRetrieveManyByCriteriaDAO) {
+            $object->username = $this->username;
+            $object->email = $this->email;
         }
     }
 
@@ -47,8 +49,9 @@ class UserPrivateIndexController extends UserPrivateController
     {
         parent::from($object);
 
-        if ($object instanceof UserRetrieveManyByCriteriaDAO) {
-            $this->users = $object->users;
+        if ($object instanceof UserIndexFromRequestMapper) {
+            $this->username = $object->username;
+            $this->email = $object->email;
         }
     }
 }

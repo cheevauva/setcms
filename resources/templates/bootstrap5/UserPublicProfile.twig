@@ -1,0 +1,13 @@
+{% extends scShortPath(layout ?? 'layout.twig') %}
+
+{% block content %}
+    <div class="row g-0">
+        <h4>Профиль пользователя</h4>
+        <div class="mb-3">
+            Привет, {{ entity.username }}!
+        </div>
+        <div class="mb-0">
+            <a href="{{ url('UserLogout') }}" class="btn btn-primary">Выйти</a>
+        </div>
+    </div>
+{% endblock %}

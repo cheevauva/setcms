@@ -6,19 +6,21 @@ namespace Module\Post\Controller;
 
 use SetCMS\Controller\ControllerViaPSR7;
 use Module\Post\DAO\PostRetrieveManyByCriteriaDAO;
-use Module\Post\PostEntity;
+use Module\Post\Entity\PostEntity;
 use Module\Post\View\PostPublicReadBySlugView;
+use Module\Post\Mapper\PostSlugFromRequestMapper;
 
 class PostPublicReadBySlugController extends ControllerViaPSR7
 {
 
     protected string $slug;
-    protected PostEntity $post;
+    protected PostEntity $entity;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
+            PostSlugFromRequestMapper::class,
             PostRetrieveManyByCriteriaDAO::class,
         ];
     }
@@ -32,23 +34,17 @@ class PostPublicReadBySlugController extends ControllerViaPSR7
     }
 
     #[\Override]
-    protected function process(): void
-    {
-        $this->slug = $this->validation($this->params)->string('slug')->notEmpty()->notQuiet()->val();
-    }
-
-    #[\Override]
     public function to(object $object): void
     {
         parent::to($object);
 
         if ($object instanceof PostRetrieveManyByCriteriaDAO) {
             $object->slug = $this->slug;
-            $object->orThrow = true;
+            $object->limit = 1;
         }
 
         if ($object instanceof PostPublicReadBySlugView) {
-            $object->post = $this->post;
+            $object->entity = $this->entity;
         }
     }
 
@@ -58,7 +54,11 @@ class PostPublicReadBySlugController extends ControllerViaPSR7
         parent::from($object);
 
         if ($object instanceof PostRetrieveManyByCriteriaDAO) {
-            $this->post = PostEntity::as($object->post);
+            $this->entity = $object->entityOne;
+        }
+
+        if ($object instanceof PostSlugFromRequestMapper) {
+            $this->slug = $object->slug;
         }
     }
 }

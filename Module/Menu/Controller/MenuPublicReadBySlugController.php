@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Module\Menu\Controller;
 
-use Module\Menu\DAO\MenuRetrieveManyBySlugDAO;
+use SetCMS\Controller\ControllerBlockViaPSR7;
+use Module\Menu\DAO\MenuRetrieveManyByCriteriaDAO;
+use Module\Menu\Mapper\MenuSlugFromRequestMapper;
 
-class MenuPublicReadBySlugController extends \SetCMS\Controller\ControllerViaPSR7
+class MenuPublicReadBySlugController extends ControllerBlockViaPSR7
 {
 
     protected string $slug;
@@ -15,18 +17,33 @@ class MenuPublicReadBySlugController extends \SetCMS\Controller\ControllerViaPSR
      * @var array<mixed>
      */
     protected array $items = [];
-    
-    #[\Override]
-    protected function process(): void
-    {
-        $this->validation($this->request->getAttributes())->string('slug')->notQuiet()->val();
-    }
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
-            MenuRetrieveManyBySlugDAO::class,
+            MenuSlugFromRequestMapper::class,
+            MenuRetrieveManyByCriteriaDAO::class,
         ];
+    }
+
+    #[\Override]
+    public function to(object $object): void
+    {
+        parent::to($object);
+
+        if ($object instanceof MenuRetrieveManyByCriteriaDAO) {
+            $object->slug = $this->slug;
+        }
+    }
+
+    #[\Override]
+    public function from(object $object): void
+    {
+        parent::from($object);
+
+        if ($object instanceof MenuSlugFromRequestMapper) {
+            $this->slug = $object->slug;
+        }
     }
 }

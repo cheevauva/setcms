@@ -5,29 +5,32 @@ declare(strict_types=1);
 namespace Module\User\Controller;
 
 use SetCMS\UUID;
-use Module\User\DAO\UserRetrieveManyByCriteriaDAO;
+use Module\User\Servant\UserGetByIdServant;
 use Module\User\Entity\UserEntity;
+use Module\User\View\UserPrivateReadView;
+use SetCMS\Request\Mapper\RequestToIdMapper;
 
 class UserPrivateReadController extends UserPrivateController
 {
 
-    protected UserEntity $user;
+    protected UserEntity $entity;
     protected UUID $id;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
-            UserRetrieveManyByCriteriaDAO::class,
+            RequestToIdMapper::class,
+            UserGetByIdServant::class,
         ];
     }
 
     #[\Override]
-    protected function process(): void
+    protected function viewUnits(): array
     {
-        $validation = $this->validation($this->params);
-        
-        $this->id = $validation->uuid('id')->notEmpty()->notQuiet()->val();
+        return [
+            UserPrivateReadView::class,
+        ];
     }
 
     #[\Override]
@@ -35,8 +38,12 @@ class UserPrivateReadController extends UserPrivateController
     {
         parent::from($object);
 
-        if ($object instanceof UserRetrieveManyByCriteriaDAO) {
-            $this->user = UserEntity::as($object->user);
+        if ($object instanceof UserGetByIdServant) {
+            $this->entity = $object->entity;
+        }
+
+        if ($object instanceof RequestToIdMapper) {
+            $this->id = $object->id;
         }
     }
 
@@ -45,10 +52,12 @@ class UserPrivateReadController extends UserPrivateController
     {
         parent::to($object);
 
-        if ($object instanceof UserRetrieveManyByCriteriaDAO) {
+        if ($object instanceof UserGetByIdServant) {
             $object->id = $this->id;
-            $object->limit = 1;
-            $object->orThrow = true;
+        }
+
+        if ($object instanceof UserPrivateReadView) {
+            $object->entity = $this->entity;
         }
     }
 }

@@ -6,34 +6,33 @@ namespace SetCMS\View;
 
 use SetCMS\Controller\ControllerViaPSR7;
 use SetCMS\UUID;
-use SetCMS\Event\AppErrorEvent;
-use SetCMS\Router\Exception\RouterNotFoundException;
-use SetCMS\ACL\Servant\ACLCheckByRoleAndPrivilegeServant;
-use SetCMS\ACL\VO\ACLRoleVO;
 use SetCMS\Controller\Exception\ControllerEmptyResponseException;
+use Laminas\Diactoros\Uri;
 
 abstract class ViewHtml extends View
 {
 
     use \UUA\Traits\EnvTrait;
     use \UUA\Traits\EventDispatcherTrait;
-    use \SetCMS\Traits\RouterTrait;
-    use \SetCMS\Traits\ResponseTrait;
-    use \SetCMS\Traits\ServerRequestFactoryTrait;
+    use \SetCMS\Traits\TraitsRouter;
+    use \SetCMS\Traits\TraitsResponse;
+    use \SetCMS\Traits\TraitsServerRequestFactory;
+    use \SetCMS\Traits\TraitsWrappingWithParent;
 
-    public ?string $templateName = null;
+    protected ?string $templateName = null;
 
     /**
      * @var array<string, mixed>
      */
-    public array $vars = [];
+    protected array $vars = [];
 
     protected function templateName(): ?string
     {
         return $this->templateName;
     }
 
-    public function serve(): void
+    #[\Override]
+    protected function run(): void
     {
         $templateName = $this->templateName() ?? $this->templateNameByClass();
 
@@ -42,7 +41,8 @@ abstract class ViewHtml extends View
         }
 
         $this->assign('scope', $this);
-        $this->assign('ctx', $this->ctx);
+        $this->assign('scopeName', $this::class);
+        $this->assign('ctx', $this->request->getAttributes());
 
         $this->registerFunctions();
 
@@ -61,14 +61,14 @@ abstract class ViewHtml extends View
 
     protected function registerFunctions(): void
     {
-        $this->addFunction('scRender', \Closure::fromCallable([$this, 'scRender']));
-        $this->addFunction('scFetch', \Closure::fromCallable([$this, 'scFetch']));
-        $this->addFunction('scUUID', \Closure::fromCallable([$this, 'scUUID']));
-        $this->addFunction('scLink', \Closure::fromCallable([$this, 'scLink']));
-        $this->addFunction('scLongPath', \Closure::fromCallable([$this, 'scLongPath']));
-        $this->addFunction('scShortPath', \Closure::fromCallable([$this, 'scShortPath']));
-        $this->addFunction('scBaseUrl', \Closure::fromCallable([$this, 'scBaseUrl']));
-        $this->addFunction('scHasAccess', \Closure::fromCallable([$this, 'scHasAccess']));
+        $this->addFunction('getJson', $this->getJson(...));
+        $this->addFunction('getHtml', $this->getHtml(...));
+        $this->addFunction('UUID', $this->UUID(...));
+        $this->addFunction('url', $this->url(...));
+        $this->addFunction('scLongPath', $this->scLongPath(...));
+        $this->addFunction('scShortPath', $this->scShortPath(...));
+        $this->addFunction('scBaseUrl', $this->scBaseUrl(...));
+        $this->addFunction('can', $this->can(...));
     }
 
     abstract protected function assign(string $name, mixed $value): void;
@@ -87,71 +87,73 @@ abstract class ViewHtml extends View
     }
 
     /**
-     * @param string $path`
-     * @param array<string, mixed> $params
-     * @return mixed
+     * @param string $path
+     * @param array<string, mixed>|null $params
+     * @return string
      */
-    #[\ReturnTypeWillChange]
-    protected function scRender(string $path, ?array $params = []): mixed
+    protected function fetch(string $path, ?array $params = []): string
     {
         $params ??= [];
 
+        $route = $this->router()->match($path, 'GET');
+
+        $request = $this->request->withAttribute('route', $route);
+        $request = $request->withQueryParams($params);
+        $request = $request->withMethod('GET');
+        $request = $request->withUri(new Uri($path));
+        $request = $request->withHeader('Root-Context-Path', $this->request->getUri()->getPath());
+        $request = $request->withHeader('Root-Context-Query', $this->request->getUri()->getQuery());
+
+        $controller = ControllerViaPSR7::as(($route->target)::new($this->container));
+        $controller->request = $request;
+        $controller->serve();
+
+        $body = ($controller->response ?? throw new ControllerEmptyResponseException($route->target))->getBody();
+        $body->rewind();
+
+        return $body->getContents();
+    }
+
+    /**
+     * @param string $path
+     * @param array<string, mixed> $params
+     * @return mixed
+     */
+    protected function getHtml(string $path, ?array $params = []): mixed
+    {
         try {
-            $routerMatch = $this->router()->match($path, 'SETCMS');
-
-            $ctx = $this->ctx;
-            $ctx['view'] = $this;
-
-            $controller = ControllerViaPSR7::as(($routerMatch->target)::new($this->container));
-            $controller->name = $routerMatch->name;
-            $controller->params = $routerMatch->params;
-            $controller->ctx = $ctx;
-            $controller->request = $this->serverRequestFactory()->createServerRequest('GET', $path)->withQueryParams($params);
-            $controller->serve();
-
-            $body = ($controller->response ?? throw new ControllerEmptyResponseException($routerMatch->target))->getBody();
-            $body->rewind();
-
-            return $body->getContents();
+            return $this->fetch($path, $params);
         } catch (\Throwable $ex) {
-            (new AppErrorEvent($ex->getMessage(), [
-                __METHOD__,
-                $path,
-                $params,
-                $ex->getFile(),
-                $ex->getLine(),
-            ]))->dispatch($this->eventDispatcher());
+            error_log($ex->getMessage() . ' ' . json_encode([$path, $params, __METHOD__, $ex->getFile(), $ex->getLine()], JSON_UNESCAPED_UNICODE));
 
-            return null;
+            return sprintf('<span style="color: black; background-color: red;padding: 5px">ERR: %s</span>', $path);
         }
     }
 
     /**
      * @param string $path
-     * @param array<string,mixed> $params
-     * @return mixed
+     * @param array<string, mixed> $params
+     * @return array<mixed, mixed>|null
      */
-    protected function scFetch(string $path, array $params = []): mixed
+    protected function getJson(string $path, ?array $params = []): ?array
     {
-        $data = null;
+        try {
+            $json = $this->fetch($path, $params);
 
-//        try {
-//            return $this->scCall($path, $params);
-//        } catch (\Throwable $ex) {
-//            (new AppErrorEvent($ex->getMessage(), [
-//                __METHOD__,
-//                $path,
-//                $params,
-//                $ex->getFile(),
-//                $ex->getLine(),
-//            ]))->dispatch($this->eventDispatcher());
-//        }
+            if (!json_validate($json)) {
+                throw new \Exception('JSON INVALID');
+            }
 
-        return $data;
+            return json_decode($json, true);
+        } catch (\Throwable $ex) {
+            error_log($ex->getMessage() . ' ' . json_encode([$path, $params, __METHOD__, $ex->getFile(), $ex->getLine()], JSON_UNESCAPED_UNICODE));
+
+            return null;
+        }
     }
 
     #[\ReturnTypeWillChange]
-    protected function scUUID(): string
+    protected function UUID(): string
     {
         return strval(new UUID);
     }
@@ -163,7 +165,7 @@ abstract class ViewHtml extends View
      * @return string
      */
     #[\ReturnTypeWillChange]
-    protected function scLink(string $route, array $params = [], array|string $query = []): string
+    protected function url(string $route, array $params = [], array|string $query = []): string
     {
         $link = $this->router()->generate($route, $params);
 
@@ -187,7 +189,17 @@ abstract class ViewHtml extends View
 
     private function templateNameByClass(): string
     {
-        $shortName = (new \ReflectionClass(static::class))->getShortName();
+        $reflectionClass = (new \ReflectionClass(static::class));
+
+        $shortName = $reflectionClass->getShortName();
+
+        if ($reflectionClass->isAnonymous()) {
+            if (!$reflectionClass->getParentClass()) {
+                throw new \Exception('Анонимный класс без наследования не разрешен');
+            }
+
+            $shortName = $reflectionClass->getParentClass()->getShortName();
+        }
 
         if (substr($shortName, -4) === 'View') {
             $shortName = substr($shortName, 0, -4);
@@ -202,18 +214,12 @@ abstract class ViewHtml extends View
             $name = explode('@', $name)[0];
         }
 
-        return sprintf('themes/%s/%s', $this->theme(), $name);
+        return sprintf('%s/%s', $this->theme(), $name);
     }
 
-    protected function scHasAccess(string $route): bool
+    protected function can(string $route): bool
     {
-        $checkRole = ACLCheckByRoleAndPrivilegeServant::new($this->container);
-        $checkRole->role = ACLRoleVO::as($this->ctx['currentUserRole'] ?? null);
-        $checkRole->throwExceptions = false;
-        $checkRole->privilege = $route;
-        $checkRole->serve();
-
-        return $checkRole->isAllow;
+        return ($this->attr('can') ?? throw new \Exception('атрибут can не задан'))($this->request, $route);
     }
 
     protected function rootPath(): string

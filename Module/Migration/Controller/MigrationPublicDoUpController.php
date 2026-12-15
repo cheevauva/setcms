@@ -7,8 +7,10 @@ namespace Module\Migration\Controller;
 use SetCMS\Controller\ControllerViaPSR7;
 use Module\Migration\Servant\MigrationUpServant;
 use Module\Migration\View\MigrationPublicDoUpView;
-use SetCMS\Servant\SecretKeyServant;
-use SetCMS\Exception\SecretKeyException;
+use Module\Migration\VO\MigrationCandidateVO;
+use SetCMS\UseCase\SecretKey\Servant\SecretKeyServant;
+use SetCMS\UseCase\SecretKey\Exception\SecretKeyWrongException;
+use Module\Migration\Mapper\MigrationUpFromRequestMapper;
 
 class MigrationPublicDoUpController extends ControllerViaPSR7
 {
@@ -22,6 +24,7 @@ class MigrationPublicDoUpController extends ControllerViaPSR7
     protected function domainUnits(): array
     {
         return [
+            MigrationUpFromRequestMapper::class,
             SecretKeyServant::class,
             MigrationUpServant::class,
         ];
@@ -51,14 +54,31 @@ class MigrationPublicDoUpController extends ControllerViaPSR7
     }
 
     #[\Override]
-    protected function process(): void
+    public function from(object $object): void
     {
-        $body = $this->request->getParsedBody() ?? [];
+        parent::from($object);
 
-        $validation = $this->validation($body);
+        if ($object instanceof MigrationUpServant) {
+            foreach ($object->failded as $fail) {
+                $fail = MigrationCandidateVO::as($fail);
 
-        $this->dbName = $validation->string('dbName')->notEmpty()->val();
-        $this->secretKey = $validation->string('secretKey')->notEmpty()->val();
+                if (empty($fail->error)) {
+                    continue;
+                }
+
+                $reflection = new \ReflectionClass($fail->error);
+                $property = $reflection->getProperty('message');
+                $property->setAccessible(true);
+                $property->setValue($fail->error, sprintf('%s: %s', $fail->file, $fail->error->getMessage()));
+
+                $this->messages->offsetSet($fail->error, 'secretKey');
+            }
+        }
+
+        if ($object instanceof MigrationUpFromRequestMapper) {
+            $this->dbName = $object->dbName;
+            $this->secretKey = $object->secretKey;
+        }
     }
 
     #[\Override]
@@ -66,12 +86,12 @@ class MigrationPublicDoUpController extends ControllerViaPSR7
     {
         parent::catch($object);
 
-        if ($object instanceof SecretKeyException) {
-            $this->messages->attach($object, 'secretKey');
+        if ($object instanceof SecretKeyWrongException) {
+            $this->messages->offsetSet($object, 'secretKey');
         }
 
         if ($object instanceof \RuntimeException) {
-            $this->messages->attach($object, 'dbName');
+            $this->messages->offsetSet($object, 'dbName');
         }
     }
 }

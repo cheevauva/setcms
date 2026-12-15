@@ -13,4 +13,11 @@ class Str extends Any
 
         return strval($this->value);
     }
+
+    public function valOrNull(): ?string
+    {
+        $this->validate();
+
+        return $this->value ?? null;
+    }
 }

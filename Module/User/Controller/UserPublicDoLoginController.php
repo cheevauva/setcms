@@ -14,6 +14,7 @@ use Module\Captcha\Exception\CaptchaException;
 use Module\User\Exception\UserNotFoundException;
 use Module\User\Exception\UserIncorrectPasswordException;
 use Module\User\View\UserPublicDoLoginView;
+use Module\User\Mapper\UserLoginFromRequestMapper;
 use SetCMS\UUID;
 
 class UserPublicDoLoginController extends ControllerViaPSR7
@@ -22,7 +23,7 @@ class UserPublicDoLoginController extends ControllerViaPSR7
     protected string $username;
     protected string $password;
     protected string $email;
-    protected UUID $captcha;
+    protected ?UUID $captcha = null;
     protected string $device;
     protected UserEntity $user;
     protected UserSessionEntity $session;
@@ -41,6 +42,7 @@ class UserPublicDoLoginController extends ControllerViaPSR7
     protected function domainUnits(): array
     {
         return array_filter([
+            UserLoginFromRequestMapper::class,
             $this->useCaptcha ? CaptchaUseResolvedCaptchaServant::class : null,
             UserLoginServant::class,
             UserSessionCreateByUserServant::class,
@@ -56,29 +58,16 @@ class UserPublicDoLoginController extends ControllerViaPSR7
     }
 
     #[\Override]
-    protected function process(): void
-    {
-        $validationBody = $this->validation($this->request->getParsedBody());
-        $validationHeaders = $this->validation([
-            'device' => $this->request->getHeaderLine('user-agent')
-        ]);
-
-        $this->email = $validationBody->string('email')->notEmpty()->val();
-        $this->password = $validationBody->string('password')->notEmpty()->val();
-        $this->device = $validationHeaders->string('device')->notEmpty()->val();
-
-        if ($this->useCaptcha) {
-            $this->captcha = $validationBody->uuid('captcha')->notEmpty()->val();
-        }
-    }
-
-    #[\Override]
     public function to(object $object): void
     {
         parent::to($object);
 
+        if ($object instanceof UserLoginFromRequestMapper) {
+            $object->useCaptcha = $this->useCaptcha;
+        }
+
         if ($object instanceof CaptchaUseResolvedCaptchaServant) {
-            $object->captcha = $this->captcha;
+            $object->captcha = $this->captcha ?? throw new \Exception('captcha undefined');
         }
 
         if ($object instanceof UserLoginServant) {
@@ -91,8 +80,8 @@ class UserPublicDoLoginController extends ControllerViaPSR7
             $object->device = $this->device;
         }
 
-        if ($object instanceof UserPublicDoLoginView && isset($this->session)) {
-            $object->sessionId = (string) UserSessionEntity::as($this->session)->id;
+        if ($object instanceof UserPublicDoLoginView) {
+            $object->sessionId = $this->session->id->uuid;
         }
     }
 
@@ -101,10 +90,17 @@ class UserPublicDoLoginController extends ControllerViaPSR7
     {
         parent::from($object);
 
+        if ($object instanceof UserLoginFromRequestMapper) {
+            $this->email = $object->email;
+            $this->password = $object->password;
+            $this->device = $object->device;
+            $this->captcha = $object->captcha;
+        }
+
         if ($object instanceof UserLoginServant) {
             $this->user = $object->user;
         }
-        
+
         if ($object instanceof UserSessionCreateByUserServant) {
             $this->session = $object->session;
         }
@@ -116,15 +112,15 @@ class UserPublicDoLoginController extends ControllerViaPSR7
         parent::catch($object);
 
         if ($object instanceof UserNotFoundException) {
-            $this->messages->attach($object, 'email');
+            $this->messages->offsetSet($object, 'email');
         }
 
         if ($object instanceof UserIncorrectPasswordException) {
-            $this->messages->attach($object, 'password');
+            $this->messages->offsetSet($object, 'password');
         }
 
         if ($object instanceof CaptchaException) {
-            $this->messages->attach($object, 'captcha');
+            $this->messages->offsetSet($object, 'captcha');
         }
     }
 }

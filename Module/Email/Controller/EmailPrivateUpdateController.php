@@ -5,23 +5,33 @@ declare(strict_types=1);
 namespace Module\Email\Controller;
 
 use SetCMS\Controller\ControllerViaPSR7;
+use SetCMS\UUID;
 use Module\Email\Entity\EmailEntity;
-use Module\Email\DAO\EmailRetrieveManyByCriteriaDAO;
-use Module\Email\Servant\EmailUpdateServant;
+use Module\Email\Servant\EmailGetByIdServant;
+use Module\Email\Servant\EmailSaveServant;
 use Module\Email\View\EmailPrivateUpdateView;
+use Module\Email\Mapper\EmailFromRequestMapper;
+use Module\User\Entity\UserEntity;
+use Module\User\Mapper\UserCurrentFromRequestMapper;
+use SetCMS\Request\Mapper\RequestToIdMapper;
 
 class EmailPrivateUpdateController extends ControllerViaPSR7
 {
 
-    protected EmailEntity $email;
-    protected EmailEntity $newemail;
+    protected UUID $id;
+    protected EmailEntity $entity;
+    protected EmailEntity $newEntity;
+    protected UserEntity $user;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
-            EmailRetrieveManyByCriteriaDAO::class,
-            EmailUpdateServant::class,
+            RequestToIdMapper::class,
+            EmailFromRequestMapper::class,
+            UserCurrentFromRequestMapper::class,
+            EmailGetByIdServant::class,
+            EmailSaveServant::class,
         ];
     }
 
@@ -34,31 +44,24 @@ class EmailPrivateUpdateController extends ControllerViaPSR7
     }
 
     #[\Override]
-    protected function process(): void
-    {
-        $validation = $this->validation($this->request->getParsedBody());
-
-        $this->newemail = new EmailEntity;
-        $this->newemail->id = $validation->uuid('email.id')->notEmpty()->val();
-        $this->newemail->subject = $validation->string('email.subject')->notEmpty()->val();
-    }
-
-    #[\Override]
     public function to(object $object): void
     {
         parent::to($object);
 
-        if ($object instanceof EmailRetrieveManyByCriteriaDAO) {
-            $object->id = $this->newemail->id;
-            $object->orThrow = true;
+        if ($object instanceof EmailGetByIdServant) {
+            $object->id = $this->id;
         }
 
-        if ($object instanceof EmailUpdateServant) {
-            $object->email = $this->email;
+        if ($object instanceof EmailSaveServant) {
+            $entity = $object->entity = $this->entity;
+            $entity->subject = $this->newEntity->subject;
+            $entity->body = $this->newEntity->body;
+            $entity->from = $this->newEntity->from;
+            $entity->to = $this->newEntity->to;
         }
 
         if ($object instanceof EmailPrivateUpdateView) {
-            $object->email = $this->email ?? null;
+            $object->entity = $this->entity;
         }
     }
 
@@ -67,9 +70,20 @@ class EmailPrivateUpdateController extends ControllerViaPSR7
     {
         parent::from($object);
 
-        if ($object instanceof EmailRetrieveManyByCriteriaDAO) {
-            $this->email = EmailEntity::as($object->email);
-            $this->email->subject = $this->newemail->subject;
+        if ($object instanceof EmailGetByIdServant) {
+            $this->entity = $object->entity;
+        }
+
+        if ($object instanceof EmailFromRequestMapper) {
+            $this->newEntity = $object->entity;
+        }
+
+        if ($object instanceof UserCurrentFromRequestMapper) {
+            $this->user = $object->user;
+        }
+
+        if ($object instanceof RequestToIdMapper) {
+            $this->id = $object->id;
         }
     }
 }

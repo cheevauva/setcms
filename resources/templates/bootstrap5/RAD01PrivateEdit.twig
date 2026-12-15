@@ -1,0 +1,22 @@
+{% extends scShortPath(layout ?? 'layout_admin.twig') %}
+
+{% block content_title %}{% if entity.reconstituted %}Редактировать{% else %}Создать{% endif %}{% endblock %}
+{% block content %}
+    <setcms-editview>
+        <action>{{ url(entity.reconstituted ? 'AdminRAD01Update' : 'AdminRAD01Create', {id: entity.id}) }}</action>
+        <redirect>{{ url('AdminRAD01Read', {id: '${entity.id.uuid}'}) }}</redirect>
+        <actions>
+            <fields>
+                <field type="submit" label="Сохранить"></field>
+            </fields>
+        </actions>
+        <panels>
+            <panel name="default" label="Основные данные" active="true">
+                <fields>
+                    <field type="hidden" name="entity.id" value="{{ entity.id }}"></field>
+                    <field type="input" name="entity.field01" label="field01" value="{{ entity.field01 }}"></field>
+                </fields>
+            </panel>
+        </panels>
+    </setcms-editview>
+{% endblock %}

@@ -12,6 +12,7 @@ use Module\Migration\DAO\MigrationCandidateRetrieveManyDAO;
 use Module\Migration\VO\MigrationCandidateVO;
 use Module\Migration\Servant\MigrationUpdateServant;
 use Module\Migration\Entity\MigrationEntity;
+use Module\Migration\DAO\MigrationCheckStorageDAO;
 
 class MigrationUpServant extends Servant
 {
@@ -34,20 +35,31 @@ class MigrationUpServant extends Servant
     public protected(set) array $failded;
 
     #[\Override]
-    public function serve(): void
+    protected function run(): void
     {
         $db = DatabaseFactory::singleton($this->container)->make($this->dbName);
 
-        $retrieveExecuted = MigrationRetrieveManyByCriteriaDAO::new($this->container);
-        $retrieveExecuted->db = $db;
-        $retrieveExecuted->serve();
+        $check = MigrationCheckStorageDAO::new($this);
+        $check->db = $db;
+        $check->serve();
 
-        $retrieveCandidates = MigrationCandidateRetrieveManyDAO::new($this->container);
+        $executedMigrations = [];
+
+        if ($check->isOk) {
+            $retrieveExecuted = MigrationRetrieveManyByCriteriaDAO::new($this);
+            $retrieveExecuted->db = $db;
+            $retrieveExecuted->serve();
+
+            $executedMigrations = $this->migrationsKeyValue($retrieveExecuted->entities);
+        }
+
+        $this->executedOld = $executedMigrations;
+
+        $retrieveCandidates = MigrationCandidateRetrieveManyDAO::new($this);
         $retrieveCandidates->dbName = $this->dbName;
         $retrieveCandidates->dbType = $db->connectionDriverName();
         $retrieveCandidates->serve();
 
-        $executedMigrations = $this->executedOld = $retrieveExecuted->migrations;
         $candidates = $retrieveCandidates->migrationCandidates;
 
         $this->executedNew = [];
@@ -59,13 +71,13 @@ class MigrationUpServant extends Servant
             if (isset($executedMigrations[$candidate->version])) {
                 continue;
             }
-
-            $updater = MigrationUpdateServant::new($this->container);
-            $updater->db = $db;
-            $updater->candidate = $candidate;
-
+            
             try {
-                $transaction = DatabaseTransactionServant::new($this->container);
+                $updater = MigrationUpdateServant::new($this);
+                $updater->db = $db;
+                $updater->candidate = $candidate;
+
+                $transaction = DatabaseTransactionServant::new($this);
                 $transaction->db = $db;
                 $transaction->servant = $updater;
                 $transaction->serve();
@@ -77,5 +89,21 @@ class MigrationUpServant extends Servant
                 $this->failded[] = $candidate;
             }
         }
+    }
+
+    /**
+     * 
+     * @param MigrationEntity[] $migrations
+     * @return  array<string, MigrationEntity>
+     */
+    protected function migrationsKeyValue(array $migrations): array
+    {
+        $newMigrations = [];
+
+        foreach ($migrations as $migration) {
+            $newMigrations[MigrationEntity::as($migration)->version] = $migration;
+        }
+
+        return $newMigrations;
     }
 }

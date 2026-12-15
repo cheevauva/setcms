@@ -4,7 +4,6 @@ parameters:
     level: 8
     paths:
         - SetCMS
-        - UUA
         - Module
         - Tests
         - resources
@@ -12,4 +11,5 @@ parameters:
 
     bootstrapFiles:
         - vendor/autoload.php
+        - bootstrap.php
 

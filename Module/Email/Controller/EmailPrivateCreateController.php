@@ -6,19 +6,21 @@ namespace Module\Email\Controller;
 
 use SetCMS\Controller\ControllerViaPSR7;
 use Module\Email\Entity\EmailEntity;
-use Module\Email\Servant\EmailCreateServant;
+use Module\Email\Servant\EmailSaveServant;
 use Module\Email\View\EmailPrivateCreateView;
+use Module\Email\Mapper\EmailFromRequestMapper;
 
 class EmailPrivateCreateController extends ControllerViaPSR7
 {
 
-    protected EmailEntity $email;
+    protected EmailEntity $entity;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
-            EmailCreateServant::class,
+            EmailFromRequestMapper::class,
+            EmailSaveServant::class,
         ];
     }
 
@@ -31,29 +33,26 @@ class EmailPrivateCreateController extends ControllerViaPSR7
     }
 
     #[\Override]
-    protected function process(): void
-    {
-        $body = $this->request->getParsedBody() ?? [];
-
-        $validation = $this->validation($body);
-        $validation->array('email')->notEmpty()->validate();
-
-        $this->email = new EmailEntity();
-        $this->email->id = $validation->uuid('email.id')->val();
-        $this->email->subject = $validation->string('email.subject')->notEmpty()->val();
-    }
-
-    #[\Override]
     public function to(object $object): void
     {
         parent::to($object);
 
-        if ($object instanceof EmailCreateServant) {
-            $object->email = $this->email;
+        if ($object instanceof EmailSaveServant) {
+            $object->entity = $this->entity;
         }
 
         if ($object instanceof EmailPrivateCreateView) {
-            $object->email = $this->email;
+            $object->entity = $this->entity;
+        }
+    }
+
+    #[\Override]
+    public function from(object $object): void
+    {
+        parent::from($object);
+
+        if ($object instanceof EmailFromRequestMapper) {
+            $this->entity = $object->entity;
         }
     }
 }

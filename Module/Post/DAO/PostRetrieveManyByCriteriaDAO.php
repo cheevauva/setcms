@@ -4,42 +4,43 @@ declare(strict_types=1);
 
 namespace Module\Post\DAO;
 
-use Module\Post\PostEntity;
-use Module\Post\Exception\PostNotFoundException;
+use SetCMS\Database\DatabaseQueryBuilder;
+use Module\Basic\DAO\BasicEntityRetrieveByCriteriaDAO;
+use Module\Post\Entity\PostEntity;
+use Module\Post\Mapper\PostFromRowMapper;
 
-class PostRetrieveManyByCriteriaDAO extends \SetCMS\DAO\EntityRetrieveManyByCriteriaDAO
+/**
+ * @extends BasicEntityRetrieveByCriteriaDAO<PostEntity>
+ */
+class PostRetrieveManyByCriteriaDAO extends BasicEntityRetrieveByCriteriaDAO
 {
 
-    use PostGenericDAO;
+    use \Module\Post\Traits\PostDbalDAOTrait;
 
-    public string $slug;
-
-    /**
-     * @var PostEntity[]
-     */
-    public array $posts;
-    public ?PostEntity $post = null;
+    public ?string $slug;
+    public ?string $title;
 
     #[\Override]
-    public function serve(): void
+    protected function createQb(): DatabaseQueryBuilder
     {
+        $qb = parent::createQb();
+
         if (isset($this->slug)) {
-            $this->criteria = [
-                'slug' => $this->slug,
-                'deleted' => 0,
-            ];
-            $this->limit = 1;
+            $qb->andWhere('slug LIKE :slug');
+            $qb->setParameter('slug', $this->slug);
+        }
+        
+        if (isset($this->title)) {
+            $qb->andWhere('title LIKE :title');
+            $qb->setParameter('title', $this->title);
         }
 
-        parent::serve();
-
-        $this->posts = PostEntity::manyAs($this->entities);
-        $this->post = $this->first ? PostEntity::as($this->first) : null;
+        return $qb;
     }
-    
+
     #[\Override]
-    protected function notFoundExcecption(): \Throwable
+    protected function rowToEntity(array $row): PostEntity
     {
-        return new PostNotFoundException();
+        return PostFromRowMapper::call($this->container, $row)->entity;
     }
 }

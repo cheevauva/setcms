@@ -4,24 +4,30 @@ declare(strict_types=1);
 
 namespace Module\User\Controller;
 
+use SetCMS\UUID;
 use Module\User\DAO\UserRetrieveManyByCriteriaDAO;
-use Module\User\DAO\UserSaveDAO;
+use Module\User\Servant\UserGetByIdServant;
+use Module\User\Servant\UserSaveServant;
 use Module\User\Entity\UserEntity;
 use Module\User\View\UserPrivateUpdateView;
-use Module\User\Enum\UserRoleEnum;
+use Module\User\Mapper\UserFromRequestMapper;
+use SetCMS\Request\Mapper\RequestToIdMapper;
 
 class UserPrivateUpdateController extends UserPrivateController
 {
 
-    protected UserEntity $user;
-    protected UserEntity $newUser;
+    public UUID $id;
+    protected UserEntity $entity;
+    protected UserEntity $newEntity;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
-            UserRetrieveManyByCriteriaDAO::class,
-            UserSaveDAO::class,
+            RequestToIdMapper::class,
+            UserFromRequestMapper::class,
+            UserGetByIdServant::class,
+            UserSaveServant::class,
         ];
     }
 
@@ -34,13 +40,22 @@ class UserPrivateUpdateController extends UserPrivateController
     }
 
     #[\Override]
-    protected function process(): void
+    public function to(object $object): void
     {
-        $validation = $this->validation($this->request->getParsedBody());
+        parent::to($object);
 
-        $this->newUser = new UserEntity();
-        $this->newUser->id = $validation->uuid('user.id')->notEmpty()->val();
-        $this->newUser->role = UserRoleEnum::from($validation->string('user.role')->notEmpty()->val());
+        if ($object instanceof UserGetByIdServant) {
+            $object->id = $this->id;
+        }
+
+        if ($object instanceof UserPrivateUpdateView) {
+            $object->entity = $this->entity;
+        }
+
+        if ($object instanceof UserSaveServant) {
+            $user = $object->entity = $this->entity;
+            $user->role = $this->newEntity->role;
+        }
     }
 
     #[\Override]
@@ -48,27 +63,16 @@ class UserPrivateUpdateController extends UserPrivateController
     {
         parent::from($object);
 
-        if ($object instanceof UserRetrieveManyByCriteriaDAO) {
-            $this->user = UserEntity::as($object->user);
-            $this->user->role = $this->newUser->role;
-        }
-    }
-
-    #[\Override]
-    public function to(object $object): void
-    {
-        parent::to($object);
-
-        if ($object instanceof UserRetrieveManyByCriteriaDAO) {
-            $object->id = $this->newUser->id;
+        if ($object instanceof RequestToIdMapper) {
+            $this->id = $object->id;
         }
 
-        if ($object instanceof UserPrivateUpdateView) {
-            $object->user = UserEntity::as($this->user);
+        if ($object instanceof UserGetByIdServant) {
+            $this->entity = $object->entity;
         }
 
-        if ($object instanceof UserSaveDAO) {
-            $object->user = $this->user;
+        if ($object instanceof UserFromRequestMapper) {
+            $this->newEntity = $object->user;
         }
     }
 }

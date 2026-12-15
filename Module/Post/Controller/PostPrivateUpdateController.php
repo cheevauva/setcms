@@ -4,23 +4,35 @@ declare(strict_types=1);
 
 namespace Module\Post\Controller;
 
-use Module\Post\PostEntity;
-use Module\Post\DAO\PostRetrieveManyByCriteriaDAO;
-use Module\Post\Servant\PostUpdateServant;
+use SetCMS\Controller\ControllerViaPSR7;
+use SetCMS\UUID;
+use Module\Post\Entity\PostEntity;
+use Module\Post\Servant\PostGetByIdServant;
+use Module\Post\Servant\PostSaveServant;
 use Module\Post\View\PostPrivateUpdateView;
+use Module\Post\Mapper\PostFromRequestMapper;
+use Module\Post\Exception\PostAlreadyExistsBySlugException;
+use Module\User\Mapper\UserCurrentFromRequestMapper;
+use Module\User\Entity\UserEntity;
+use SetCMS\Request\Mapper\RequestToIdMapper;
 
-class PostPrivateUpdateController extends PostPrivateController
+class PostPrivateUpdateController extends ControllerViaPSR7
 {
 
-    protected PostEntity $post;
-    protected PostEntity $newPost;
+    protected UUID $id;
+    protected PostEntity $entity;
+    protected PostEntity $newEntity;
+    protected UserEntity $user;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
-            PostRetrieveManyByCriteriaDAO::class,
-            PostUpdateServant::class,
+            RequestToIdMapper::class,
+            PostFromRequestMapper::class,
+            UserCurrentFromRequestMapper::class,
+            PostGetByIdServant::class,
+            PostSaveServant::class,
         ];
     }
 
@@ -33,33 +45,35 @@ class PostPrivateUpdateController extends PostPrivateController
     }
 
     #[\Override]
-    protected function process(): void
-    {
-        $validation = $this->validation($this->request->getParsedBody());
-
-        $this->newPost = new PostEntity;
-        $this->newPost->id = $validation->uuid('post.id')->notEmpty()->val();
-        $this->newPost->slug = $validation->string('post.slug')->notEmpty()->val();
-        $this->newPost->title = $validation->string('post.title')->notEmpty()->val();
-        $this->newPost->message = $validation->string('post.message')->notEmpty()->val();
-    }
-
-    #[\Override]
     public function to(object $object): void
     {
         parent::to($object);
 
-        if ($object instanceof PostRetrieveManyByCriteriaDAO) {
-            $object->id = $this->newPost->id;
-            $object->orThrow = true;
+        if ($object instanceof PostGetByIdServant) {
+            $object->id = $this->id;
         }
 
-        if ($object instanceof PostUpdateServant) {
-            $object->post = $this->post;
+        if ($object instanceof PostSaveServant) {
+            $entity = $object->entity = $this->entity;
+            $entity->slug = $this->newEntity->slug;
+            $entity->title = $this->newEntity->title;
+            $entity->message = $this->newEntity->message;
+            $entity->modifiedBy = $this->user->id;
+            $entity->dateModified = new \DateTimeImmutable;
         }
 
         if ($object instanceof PostPrivateUpdateView) {
-            $object->post = $this->post ?? null;
+            $object->entity = $this->entity;
+        }
+    }
+
+    #[\Override]
+    protected function catch(\Throwable $object): void
+    {
+        parent::catch($object);
+
+        if ($object instanceof PostAlreadyExistsBySlugException) {
+            $this->messages[$object] = 'entity.slug';
         }
     }
 
@@ -68,12 +82,20 @@ class PostPrivateUpdateController extends PostPrivateController
     {
         parent::from($object);
 
-        if ($object instanceof PostRetrieveManyByCriteriaDAO) {
-            $this->post = PostEntity::as($object->post);
-            $this->post->message = $this->newPost->message;
-            $this->post->slug = $this->newPost->slug;
-            $this->post->title = $this->newPost->title;
-            $this->post->slug = $this->newPost->slug;
+        if ($object instanceof PostFromRequestMapper) {
+            $this->newEntity = $object->entity;
+        }
+
+        if ($object instanceof UserCurrentFromRequestMapper) {
+            $this->user = $object->user;
+        }
+
+        if ($object instanceof RequestToIdMapper) {
+            $this->id = $object->id;
+        }
+
+        if ($object instanceof PostGetByIdServant) {
+            $this->entity = $object->entity;
         }
     }
 }

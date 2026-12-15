@@ -13,35 +13,29 @@ use Module\User\Entity\UserEntity;
 class UserSessionRetrieveUserServant extends \UUA\Servant
 {
 
-    public string $token;
-    public ?UserSessionEntity $session = null;
-    public ?UserEntity $user = null;
+    public UUID $sessionId;
+    public protected(set) ?UserSessionEntity $userSession = null;
+    public protected(set) ?UserEntity $user = null;
 
-    public function serve(): void
+    #[\Override]
+    protected function run(): void
     {
-        try {
-            $sessionId = new UUID($this->token);
-        } catch (\Exception $ex) {
+        $userSessionById = UserSessionRetrieveManyByCriteriaDAO::new($this);
+        $userSessionById->id = $this->sessionId;
+        $userSessionById->limit = 1;
+        $userSessionById->serve();
+
+        if (empty($userSessionById->entityOneOrNull)) {
             return;
         }
 
-        $retrieveSession = UserSessionRetrieveManyByCriteriaDAO::new($this->container);
-        $retrieveSession->id = $sessionId;
-        $retrieveSession->serve();
+        $this->userSession = $userSessionById->entity;
 
-        if (empty($retrieveSession->session)) {
-            return;
-        }
+        $userById = UserRetrieveManyByCriteriaDAO::new($this);
+        $userById->id = $this->userSession->userId;
+        $userById->limit = 1;
+        $userById->serve();
 
-        $retrieveUser = UserRetrieveManyByCriteriaDAO::new($this->container);
-        $retrieveUser->id = $retrieveSession->session->userId;
-        $retrieveUser->serve();
-
-        if (empty($retrieveUser->user)) {
-            return;
-        }
-
-        $this->user = $retrieveUser->user;
-        $this->session = $retrieveSession->session;
+        $this->user = $userById->entityOneOrNull;
     }
 }

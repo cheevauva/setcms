@@ -1,0 +1,10 @@
+{% if entity %}
+    <h4 class="fst-italic">{{ entity.title }}</h4>
+{% endif %}
+<p class="mb-0">
+    {% if entity %}
+        {{ entity.content|raw }}
+    {% else %}
+        Страница "{{ slug }}" не найдена
+    {% endif %}
+</p>

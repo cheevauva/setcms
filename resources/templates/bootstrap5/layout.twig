@@ -1,0 +1,51 @@
+<!doctype html>
+<html data-bs-theme="dark">
+    {% set options = getJson('/sub/configurations/main').data  %}
+    {% set theme = options.theme|default('bootstrap5') %}
+    <head>
+        <title>{% block title %}{{ options.title }}{% endblock %}</title>
+        <meta name="description" content="{{ options.description }}"/>
+        <meta name="keywords" content="{% block keywords %}{{ options.keywords }}{% endblock %}"/>
+        <base href="{{ scBaseUrl() }}"/>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
+    <body>
+        <div class="container">
+            <header class="blog-header py-3">
+                <nav class="navbar navbar-expand-lg navbar-light bg-light">
+                    <div class="container-fluid">
+                        {% if options.showMainPage %}
+                            <a class="navbar-brand" href="{{ url(options.mainPagePath) }}">{{ options.mainPageLabel }}</a>
+                            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarText" aria-controls="navbarText" aria-expanded="false" aria-label="Toggle navigation">
+                                <span class="navbar-toggler-icon"></span>
+                            </button>
+                        {% endif %}
+                        {{ getHtml('/menu/for/main') }}
+                    </div>
+                </nav>
+            </header>
+            {{ getHtml('/menu/for/submain') }}
+        </div>
+        <div class="container">
+            <div class="row g-5">
+                <div class="col-md-9">
+                    {% block content %}{% endblock %}
+                </div>
+                <div class="col-md-3">
+                    <div class="position-sticky">
+                        <div class="p-4 mb-3 bg-light rounded">
+                            {{ getHtml('/page/block/demo') }}
+                        </div>
+                    </div>
+                    {{ getHtml('/menu/for/actions') }}
+                    {{ getHtml('/menu/for/context') }}
+                </div>
+            </div>
+        </div>
+    </body>
+    {% include scShortPath('assets.twig') %}
+    {% block styles %}{% endblock %}
+    {% block javascript %}{% endblock %}
+
+</html>

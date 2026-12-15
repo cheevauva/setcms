@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Module\Email\DAO;
 
-use SetCMS\DAO\EntityHasByIdDAO;
-
-class EmailHasByIdDAO extends EntityHasByIdDAO
+class EmailHasByIdDAO extends \SetCMS\Entity\DAO\EntityHasByIdDAO
 {
 
-    use EmailCommonDAO;
+    use \Module\Email\Traits\EmailDbalDAOTrait;
 }

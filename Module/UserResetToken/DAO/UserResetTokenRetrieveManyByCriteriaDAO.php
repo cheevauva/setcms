@@ -4,39 +4,39 @@ declare(strict_types=1);
 
 namespace Module\UserResetToken\DAO;
 
-use Module\UserResetToken\Exception\UserResetTokenNotFoundException;
+use SetCMS\Database\DatabaseQueryBuilder;
+use SetCMS\Entity\DAO\EntityRetrieveByCriteriaDAO;
 use Module\UserResetToken\Entity\UserResetTokenEntity;
+use Module\UserResetToken\Mapper\UserResetTokenFromRowMapper;
 use SetCMS\UUID;
 
-class UserResetTokenRetrieveManyByCriteriaDAO extends \SetCMS\DAO\EntityRetrieveManyByCriteriaDAO
+/**
+ * @extends EntityRetrieveByCriteriaDAO<UserResetTokenEntity>
+ */
+class UserResetTokenRetrieveManyByCriteriaDAO extends EntityRetrieveByCriteriaDAO
 {
 
-    use UserResetTokenCommonDAO;
+    use \Module\UserResetToken\Traits\UserResetTokenDbalDAOTrait;
 
-    public ?UserResetTokenEntity $userResetToken = null;
-
-    /**
-     * @var UserResetTokenEntity[]
-     */
-    public array $userResetTokens;
     public UUID $userId;
 
     #[\Override]
-    protected function notFoundExcecption(): \Throwable
+    protected function createQb(): DatabaseQueryBuilder
     {
-        return new UserResetTokenNotFoundException();
-    }
+        $qb = parent::createQb();
 
-    #[\Override]
-    public function serve(): void
-    {
         if (isset($this->userId)) {
-            $this->criteria['user_id'] = $this->userId->uuid;
+            $qb->andWhere('user_id = :userId');
+            $qb->setParameter('userId', $this->userId->uuid);
         }
 
-        parent::serve();
+        return $qb;
+    }
 
-        $this->userResetToken = $this->first ? UserResetTokenEntity::as($this->first) : null;
-        $this->userResetTokens = UserResetTokenEntity::manyAs($this->entities);
+
+    #[\Override]
+    protected function rowToEntity(array $row): UserResetTokenEntity
+    {
+        return UserResetTokenFromRowMapper::call($this, $row)->entity;
     }
 }

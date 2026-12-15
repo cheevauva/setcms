@@ -4,32 +4,21 @@ declare(strict_types=1);
 
 namespace Module\Email\DAO;
 
+use Module\Email\Mapper\EmailFromRowMapper;
 use Module\Email\Entity\EmailEntity;
-use Module\Email\Exception\EmailNotFoundException;
+use SetCMS\Entity\DAO\EntityRetrieveByCriteriaDAO;
 
-class EmailRetrieveManyByCriteriaDAO extends \SetCMS\DAO\EntityRetrieveManyByCriteriaDAO
+/**
+ * @extends EntityRetrieveByCriteriaDAO<EmailEntity>
+ */
+class EmailRetrieveManyByCriteriaDAO extends EntityRetrieveByCriteriaDAO
 {
 
-    use EmailCommonDAO;
-
-    /**
-     * @var array<EmailEntity>
-     */
-    public array $emails;
-    public ?EmailEntity $email;
+    use \Module\Email\Traits\EmailDbalDAOTrait;
 
     #[\Override]
-    public function serve(): void
+    protected function rowToEntity(array $row): EmailEntity
     {
-        parent::serve();
-
-        $this->emails = EmailEntity::manyAs($this->entities);
-        $this->email = $this->first ? EmailEntity::as($this->first) : null;
-    }
-
-    #[\Override]
-    protected function notFoundExcecption(): \Throwable
-    {
-        return new EmailNotFoundException();
+        return EmailFromRowMapper::call($this, $row)->entity;
     }
 }

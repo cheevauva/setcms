@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Module\Post\DAO;
 
-use SetCMS\DAO\EntityHasByIdDAO;
-
-class PostHasByIdDAO extends EntityHasByIdDAO
+class PostHasByIdDAO extends \SetCMS\Entity\DAO\EntityHasByIdDAO
 {
 
-    use PostGenericDAO;
+    use \Module\Post\Traits\PostDbalDAOTrait;
 }

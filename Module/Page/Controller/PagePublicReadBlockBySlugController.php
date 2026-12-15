@@ -4,21 +4,24 @@ declare(strict_types=1);
 
 namespace Module\Page\Controller;
 
-use Module\Page\PageEntity;
-use Module\Page\DAO\PageRetrieveManyByCriteriaDAO;
+use Module\Page\Entity\PageEntity;
+use Module\Page\DAO\PageGetBySlugDAO;
 use Module\Page\View\PagePublicReadBlockView;
+use Module\Page\Mapper\PageSlugFromRequest;
+use SetCMS\Controller\ControllerBlockViaPSR7;
 
-class PagePublicReadBlockBySlugController extends \SetCMS\Controller\ControllerViaPSR7
+class PagePublicReadBlockBySlugController extends ControllerBlockViaPSR7
 {
 
     protected string $slug;
-    protected ?PageEntity $page = null;
+    protected PageEntity $entity;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
-            PageRetrieveManyByCriteriaDAO::class,
+            PageSlugFromRequest::class,
+            PageGetBySlugDAO::class,
         ];
     }
 
@@ -31,24 +34,16 @@ class PagePublicReadBlockBySlugController extends \SetCMS\Controller\ControllerV
     }
 
     #[\Override]
-    protected function process(): void
-    {
-        $this->slug = $this->validation($this->params)->string('slug')->notEmpty()->notQuiet()->val();
-    }
-
-    #[\Override]
     public function to(object $object): void
     {
         parent::to($object);
 
-        if ($object instanceof PageRetrieveManyByCriteriaDAO) {
-            $object->orThrow = false;
+        if ($object instanceof PageGetBySlugDAO) {
             $object->slug = $this->slug;
-            $object->limit = 1;
         }
 
         if ($object instanceof PagePublicReadBlockView) {
-            $object->page = $this->page;
+            $object->entity = $this->entity;
             $object->slug = $this->slug;
         }
     }
@@ -58,8 +53,12 @@ class PagePublicReadBlockBySlugController extends \SetCMS\Controller\ControllerV
     {
         parent::from($object);
 
-        if ($object instanceof PageRetrieveManyByCriteriaDAO) {
-            $this->page = $object->page;
+        if ($object instanceof PageGetBySlugDAO) {
+            $this->entity = $object->entity;
+        }
+
+        if ($object instanceof PageSlugFromRequest) {
+            $this->slug = $object->slug;
         }
     }
 }
