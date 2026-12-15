@@ -7,47 +7,111 @@
 {% block content_title %}Пользователи{% endblock %}
 
 {% block content %}
-    <setcms-listview>
-        <header>
-            <rows>
-                <row>
-                    <columns>
-                        <field type="checkbox" name="id" value="selectall"></field>
-                        <field type="text" value="Имя"></field>
-                        <field type="text" value="Роль"></field>
-                        <field type="text" value="Действия"></field>
-                    </columns>
-                </row>
-            </rows>
-        </header>
-        <data>
-            <rows>
-                {% for entity in entities %}
-                    <row>
-                        <columns>
-                            <field type="checkbox" name="id[]" value="{{ entity.id.uuid }}"></field>
-                            <field type="text" value="{{ entity.username }}"></field>
-                            <field type="select" value="{{ entity.role.value }}">
-                                <options>{{ {
-                                'guest': 'Гость',
-                                'user': 'Пользователь',
-                                'admin': 'Админ'
-                            }|json_encode() }}</options>
-                            </field>
-                            <field type="actions">
-                                <actions>
-                                    <action label="Просмотр" route="{{ url('AdminUserRead', {id: entity.id}) }}">
-                                        <access>{{ can('AdminUserRead') }}</access>
-                                    </action>
-                                    <action label="Редактировать" route="{{ url('AdminUserEdit', {id: entity.id}) }}">
-                                        <access>{{ can('AdminUserEdit') }}</access>
-                                    </action>
-                                </actions>
-                            </field>
-                        </columns>
-                    </row>
-                {% endfor %}
-            </rows>
-        </data>
-    </setcms-listview>
+    <div id="content">
+        <form class="setcms-form " 
+              data-handlers="request"
+              data-request-method="POST"
+              data-request-url="{{ url('AdminUserIndex') }}"
+              data-request-data-type="text"
+              data-request-on-success="draw"
+              data-request-on-error="error"
+              data-draw-target="#content" 
+              data-draw-source="ext">
+            <input type="hidden" name="page" value="{{ page }}"/>
+            <input type="hidden" id="ids" name="ids" value="{{ requestData.ids }}"/>
+            <div class="row g-2">
+                <div class="col-md mb-2 form-floating">
+                    <input type="text" class="form-control" name="username" id="username" label="username" value="{{ requestData.username|default('%') }}"/>
+                    <label for="username">Имя</label>
+                </div>
+                <div class="col-md mb-2 form-floating">
+                    <input type="text" class="form-control" name="email" id="email" label="email" value="{{ requestData.email|default('%') }}"/>
+                    <label for="email">Почта</label>
+                </div>
+            </div>
+            <button class="btn btn-light" type="submit">Поиск</button>
+            <table class="table table-cards">
+                <thead>
+                    <tr>
+                        <th>
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" name="id" value="selectall"/>
+                            </div>
+                        </th>
+                        <th class="w-50">Имя</th>
+                        <th class="w-25">Почта</th>
+                        <th class="w-25">Роль</th>
+                        <th>
+                            <div class="btn-group adaptive-actions" role="group">
+                                <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Действия
+                                </button>
+                                <ul class="dropdown-menu">       
+                                    <li><a class="dropdown-item">Выбрать всё</a></li>
+                                    <li><a class="dropdown-item">Удалить</a></li>
+                                </ul>
+                            </div>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entity in entities %}
+                        <tr>
+                            <td>
+                                <div class="form-check form-check-inline">
+                                    <input type="checkbox"
+                                           class="form-check-input setcms-handlers-click" {% if entity.id.uuid in requestData.ids %}checked{% endif %} 
+                                           autocomplete="off" value="{{ entity.id.uuid }}"
+                                           data-handlers="toogle"
+                                           data-toogle-target="#ids"
+                                           >
+                                </div>
+                            </td>
+                            <td data-label="Имя">
+                                <a href="{{ url('AdminUserRead', {id: entity.id}) }}" >{{ entity.username }}</a>
+                            </td>
+                            <td data-label="Почта">
+                                {{ entity.email }}
+                            </td>
+                            <td data-label="Роль">
+                                {{ {'guest': 'Гость','user': 'Пользователь','admin': 'Админ'}[entity.role.value] }}
+                            </td>
+                            <td>
+                                <div class="btn-group adaptive-actions" role="group">
+                                    <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                        Действия
+                                    </button>
+                                    <ul class="dropdown-menu">       
+                                        {% if can('AdminUserRead') %}
+                                            <li><a class="dropdown-item" href="{{ url('AdminUserRead', {id: entity.id}) }}" >Просмотр</a></li>
+
+                                        {% endif %}
+                                        {% if can('AdminUserEdit') %}
+                                            <li><a class="dropdown-item" href="{{ url('AdminUserEdit', {id: entity.id}) }}">Редактировать</a></li>
+
+                                        {% endif %}
+                                        {% if can('AdminUserDelete') %}
+                                            <li>
+                                                <a class="dropdown-item setcms-handlers-click" 
+                                                   data-handlers="request"
+                                                   data-request-url="{{ url('AdminUserDelete', {id: entity.id}) }}"
+                                                   data-request-method="POST"
+                                                   data-request-on-success="submit"
+                                                   >
+                                                    Удалить
+                                                </a>
+                                            </li>
+
+                                        {% endif %}
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {% include scShortPath('widget/PrivateIndexPagination.twig') %}
+        </form>
+    </div>
 {% endblock %}

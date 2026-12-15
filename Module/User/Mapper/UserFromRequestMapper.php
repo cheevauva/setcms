@@ -18,7 +18,6 @@ class UserFromRequestMapper extends \SetCMS\Request\Mapper\RequestMapper
         $body = $this->validationBody();
 
         $this->user = new UserEntity();
-        $this->user->id = $body->uuid('entity.id')->notEmpty()->val();
         $this->user->role = $body->enum('entity.role')->notEmpty()->val(UserRoleEnum::class);
     }
 }

@@ -6,7 +6,7 @@ namespace Module\Basic\Controller;
 
 use SetCMS\Controller\ControllerViaPSR7;
 use SetCMS\Request\Mapper\RequestToIndexMapper;
-use Module\Basic\DAO\BasicEntityRetrieveByCriteriaDAO;
+use SetCMS\Entity\DAO\EntityRetrieveByCriteriaDAO;
 use Module\Basic\View\BasicPrivateIndexView;
 
 class BasicIndexController extends ControllerViaPSR7
@@ -26,7 +26,7 @@ class BasicIndexController extends ControllerViaPSR7
     {
         parent::from($object);
 
-        if ($object instanceof BasicEntityRetrieveByCriteriaDAO) {
+        if ($object instanceof EntityRetrieveByCriteriaDAO) {
             $this->entities = $object->entities;
             $this->count = $object->count;
         }
@@ -49,7 +49,7 @@ class BasicIndexController extends ControllerViaPSR7
             $object->pages = (int) ceil($this->count / $this->limit);
         }
 
-        if ($object instanceof BasicEntityRetrieveByCriteriaDAO) {
+        if ($object instanceof EntityRetrieveByCriteriaDAO) {
             $object->limit = $this->limit;
             $object->offset = $this->offset;
         }

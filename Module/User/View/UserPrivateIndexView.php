@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Module\User\View;
 
 use Module\User\Entity\UserEntity;
+use Module\Basic\View\BasicPrivateIndexView;
 
-class UserPrivateIndexView extends \SetCMS\View\ViewTwig
+/**
+ * @extends BasicPrivateIndexView<UserEntity>
+ */
+class UserPrivateIndexView extends BasicPrivateIndexView
 {
-
-    /**
-     * @var UserEntity[]
-     */
-    public array $entities;
+    
 }

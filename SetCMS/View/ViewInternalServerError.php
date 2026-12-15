@@ -23,7 +23,13 @@ class ViewInternalServerError extends ViewExceptionHandler
     protected function run(): void
     {
         if ($this->isDebug) {
-            $message = sprintf('%s: %s<pre>%s</pre>', $this->ex::class, $this->ex->getMessage(), $this->ex->getTraceAsString());
+            $message = sprintf('<pre>%s: %s</pre><pre>%s (%s)</pre><pre>%s</pre>', ...[
+                $this->ex::class,
+                $this->ex->getMessage(),
+                $this->ex->getFile(),
+                $this->ex->getLine(), 
+                $this->ex->getTraceAsString()
+            ]);
         } else {
             $message = 'Internal Server Error';
         }

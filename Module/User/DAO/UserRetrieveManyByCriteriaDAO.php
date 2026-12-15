@@ -17,20 +17,21 @@ class UserRetrieveManyByCriteriaDAO extends EntityRetrieveByCriteriaDAO
 
     use \Module\User\Traits\UserDbalTrait;
 
-    public string $email;
-    public string $username;
+    public ?string $email;
+    public ?string $username;
 
-    protected function createQb(): DatabaseQueryBuilder
+   #[\Override]
+     protected function createQb(): DatabaseQueryBuilder
     {
         $qb = parent::createQb();
 
         if (isset($this->username)) {
-            $qb->andWhere('username = :username');
+            $qb->andWhere('username LIKE :username');
             $qb->setParameter('username', $this->username);
         }
 
         if (isset($this->email)) {
-            $qb->andWhere('email = :email');
+            $qb->andWhere('email LIKE :email');
             $qb->setParameter('email', $this->email);
         }
 

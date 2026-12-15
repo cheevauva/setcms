@@ -23,12 +23,17 @@
               data-draw-source="ext">
             <input type="hidden" name="page" value="{{ page }}"/>
             <input type="hidden" id="ids" name="ids" value="{{ requestData.ids }}"/>
-            <div class="mb-2">
-                <input type="text" class="form-control" name="title" label="title" value="{{ requestData.title|default('%') }}"/>
+            <div class="row g-2">
+                <div class="col-md mb-2 form-floating">
+                    <input type="text" class="form-control" name="title" label="title" value="{{ requestData.title|default('%') }}"/>
+                    <label for="title">Тема</label>
+                </div>
+                <div class="col-md mb-2 form-floating">
+                    <input type="text" class="form-control" name="slug" label="slug" value="{{ requestData.slug|default('%') }}"/>
+                    <label for="slug">Алиас</label>
+                </div>
             </div>
-            <div class="mb-2">
-                <input type="text" class="form-control" name="slug" label="slug" value="{{ requestData.slug|default('%') }}"/>
-            </div>
+
             <button class="btn btn-light" type="submit">Поиск</button>
             <table class="table table-cards">
                 <thead>

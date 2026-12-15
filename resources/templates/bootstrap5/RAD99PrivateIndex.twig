@@ -10,7 +10,7 @@
 
 {% block content %}
     <div id="content">
-        <form class="setcms-form" 
+        <form class="setcms-form " 
               data-handlers="request"
               data-request-method="POST"
               data-request-url="{{ url('AdminRAD99Index') }}"
@@ -21,8 +21,9 @@
               data-draw-source="ext">
             <input type="hidden" name="page" value="{{ page }}"/>
             <input type="hidden" id="ids" name="ids" value="{{ requestData.ids }}"/>
-            <div class="mb-2">
-                <input type="text" class="form-control" name="field99" label="field99" value="{{ requestData.field99|default('%') }}"/>
+            <div class="mb-2 form-floating">
+                <input type="text" class="form-control" name="field99" id="field99" label="field99" value="{{ requestData.field99|default('%') }}"/>
+                <label for="field99">field99</label>
             </div>
             <button class="btn btn-light" type="submit">Поиск</button>
             <table class="table table-cards">

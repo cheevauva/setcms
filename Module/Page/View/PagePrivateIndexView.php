@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace Module\Page\View;
 
-use SetCMS\View\ViewTwig;
+use Module\Basic\View\BasicPrivateIndexView;
 
-class PagePrivateIndexView extends ViewTwig
+/**
+ * @extends BasicPrivateIndexView<PageEntity>
+ */
+class PagePrivateIndexView extends BasicPrivateIndexView
 {
-
-    /**
-     * @var \Module\Page\Entity\PageEntity[]
-     */
-    public array $entities = [];
+    
 }

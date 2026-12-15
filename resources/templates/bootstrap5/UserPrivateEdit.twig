@@ -3,33 +3,51 @@
 {% block content_title %}Сохранить пользователя{% endblock %}
 
 {% block content %}
-    <setcms-editview>
-        <action>{{ url('AdminUserUpdate', {id: entity.id.uuid}) }}</action>
-        <redirect>{{ url('AdminUserRead', {id: '${entity.id.uuid}'}) }}</redirect>
-        <actions>
-            <fields>
-                <field type="submit" label="Сохранить"></field>
-            </fields>
-        </actions>
-        <panels>
-            <panel name="default" label="Основные данные" active="true">
-                <fields>
-                    <field type="hidden" name="entity.id" value="{{ entity.id|default(UUID()) }}"></field>
-                    <field type="select" name="entity.role" label="Роль" value="{{ entity.role.value }}">
-                        <options>{{ {
-                                'guest': 'Гость',
-                                'user': 'Пользователь',
-                                'admin': 'Админ'
-                            }|json_encode() }}</options>
-                    </field>
-                </fields>
-            </panel>
-            <panel name="services" label="Служебные данные" active="false">
-                <fields>
-                    <field type="input" name="entity.dateCreated" label="Дата создания" disabled="1" value="{{ entity.dateCreated.format('Y-m-d H:i:s') }}"></field>
-                    <field type="input" name="entity.dateModified" label="Дата изменения" disabled="1" value="{{ entity.dateCreated.format('Y-m-d H:i:s') }}"></field>
-                </fields>
-            </panel>
-        </panels>
-    </setcms-editview>
+    <form class="setcms-form g-3" 
+          data-handlers="resetForm,request"
+          data-request-url="{{ url(entity.reconstituted ? 'AdminUserUpdate' : 'AdminUserCreate', {id: entity.id}) }}"
+          data-request-method="POST" 
+          data-request-on-success="redirect,captureErrors"
+          data-redirect-if-true="ext.result"
+          data-redirect-location="{{ url('AdminUserRead', {id: '${ext.data.entity.id.uuid}'}) }}" 
+          >
+        <ul class="nav nav-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="default-tab"  data-bs-toggle="tab"  data-bs-target="#default" type="button" role="tab"> 
+                    Основные данные
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="services-tab" data-bs-toggle="tab"  data-bs-target="#services" type="button" role="tab">
+                    Служебные данные
+                </button>
+            </li>
+        </ul>
+        <div class="tab-content">
+            <div class="tab-pane active" id="default" role="tabpanel">
+                <div class="mb-2">
+                    <label for="role">Роль</label>
+                    <select name="entity.role" value="{{ entity.role.value }}" required class="form-control" >
+                        {% for value, label in {'guest': 'Гость','user': 'Пользователь','admin': 'Админ'} %}
+                            <option value="{{ value }}" {% if value == entity.role.value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="invalid-feedback"></div>
+                </div>
+            </div>
+            <div class="tab-pane" id="services" role="tabpanel">
+                <div class="mb-2">
+                    <label for="dateCreated">Дата создания</label>
+                    <input type="text" name="entity.dateCreated" value="{{ entity.dateCreated.format('Y-m-d H:i:s') }}" disabled class="form-control"/>
+                    <div class="invalid-feedback"></div>
+                </div>
+                <div class="mb-2">
+                    <label for="dateModified">Дата изменения</label>
+                    <input type="text" name="entity.dateModified" value="{{ entity.dateModified.format('Y-m-d H:i:s') }}" disabled class="form-control"/>
+                    <div class="invalid-feedback"></div>
+                </div>
+            </div>
+        </div>
+        <button class="setcms-submit-button btn btn-primary mb-3" type="submit">Сохранить</button>
+    </form>
 {% endblock %}
