@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Module\Template\View;
 
-use SetCMS\View\ViewTwig;
+use Module\Basic\View\BasicPrivateIndexView;
+use Module\Template\Entity\TemplateEntity;
 
-class TemplatePrivateIndexView extends ViewTwig
+/**
+ * @extends BasicPrivateIndexView<TemplateEntity>
+ */
+class TemplatePrivateIndexView extends BasicPrivateIndexView
 {
-
-    /**
-     * @var \Module\Template\Entity\TemplateEntity[]
-     */
-    public array $templates = [];
+    
 }

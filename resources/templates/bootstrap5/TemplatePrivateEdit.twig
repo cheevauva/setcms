@@ -3,55 +3,57 @@
 
 {% block content_title %}{% if template.id %}Редактировать{% else %}Создать{% endif %}{% endblock %}
 {% block content %}
-    {{ 
-        crud.editview({
-            action: url(template.id ? 'AdminTemplateUpdate' : 'AdminTemplateCreate', {id: (template ? template.id : UUID()) }),
-            redirect: url('AdminTemplateRead', {id: '${template.id.uuid}'}),
-            actions: {
-                fields: [
-                    {
-                        type: 'submit',
-                        label: 'Сохранить',
-                    },
-                ],
-            },
-            panels: [
-                {
-                    name: 'default',
-                    label: 'Основные данные',
-                    active: true,
-                    fields: [
-                        {
-                            type: 'hidden',
-                            name: 'template.id',
-                            value: template.id|default(UUID())
-                        },
-                        {name: 'template.slug', value: template.slug, type: 'input', label: 'Алиас'},
-                        {name: 'template.title', value: template.title, type: 'input', label: 'Заголовок'},
-                        {name: 'template.template', value: template.template, type: 'textarea', label: 'Шаблон'},
-                    ]
-                }, 
-                {
-                    name: 'services',
-                    label: 'Служебные данные',
-                    fields: [
-                        {
-                            name: 'template.dateCreated',
-                            value: template.dateCreated.format('Y-m-d H:i:s'),
-                            type: 'input',
-                            label: 'Дата создания',
-                            disabled: true
-                        },
-                        {
-                            name: 'template.dateModified',
-                            value: template.dateCreated.format('Y-m-d H:i:s'),
-                            type: 'input',
-                            label: 'Дата изменения',
-                            disabled: true
-                        },
-                    ]
-                }
-            ]
-        }) 
-    }}
+    <form class="setcms-form g-3" 
+          data-handlers="resetForm,request"
+          data-request-url="{{ url(entity.reconstituted ? 'AdminTemplateUpdate' : 'AdminTemplateCreate', {id: entity.id}) }}"
+          data-request-method="POST" 
+          data-request-on-success="redirect,captureErrors"
+          data-redirect-if-true="ext.result"
+          data-redirect-location="{{ url('AdminTemplateRead', {id: '${ext.data.entity.id.uuid}'}) }}" 
+          >
+        <ul class="nav nav-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="default-tab"  data-bs-toggle="tab"  data-bs-target="#default" type="button" role="tab"> 
+                    Основные данные
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="services-tab" data-bs-toggle="tab"  data-bs-target="#services" type="button" role="tab">
+                    Служебные данные
+                </button>
+            </li>
+        </ul>
+        <div class="tab-content">
+            <div class="tab-pane active" id="default" role="tabpanel">
+                <div class="mb-2">
+                    <label for="slug">Алиас</label>
+                    <input type="text" name="entity.slug" value="{{ entity.slug }}" required class="form-control" />
+                    <div class="invalid-feedback"></div>
+                </div>
+                <div class="mb-2">
+                    <label for="title">Заголовок</label>
+                    <input type="text" name="entity.title" value="{{ entity.title }}" required class="form-control" />
+                    <div class="invalid-feedback"></div>
+                </div>
+                <div class="mb-2">
+                    <label for="message">Шаблон</label>
+                    <textarea type="text" name="entity.template" class="form-control">{{ entity.template }}</textarea>
+                    <div class="invalid-feedback"></div>
+                </div>
+            </div>
+            <div class="tab-pane" id="services" role="tabpanel">
+                <div class="mb-2">
+                    <label for="dateCreated">Дата создания</label>
+                    <input type="text" name="entity.dateCreated" value="{{ entity.dateCreated.format('Y-m-d H:i:s') }}" disabled class="form-control"/>
+                    <div class="invalid-feedback"></div>
+                </div>
+                <div class="mb-2">
+                    <label for="dateModified">Дата изменения</label>
+                    <input type="text" name="entity.dateModified" value="{{ entity.dateModified.format('Y-m-d H:i:s') }}" disabled class="form-control"/>
+                    <div class="invalid-feedback"></div>
+                </div>
+            </div>
+        </div>
+        <button class="setcms-submit-button btn btn-primary mb-3" type="submit">Сохранить</button>
+    </form>
 {% endblock %}

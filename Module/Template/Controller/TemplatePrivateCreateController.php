@@ -6,7 +6,7 @@ namespace Module\Template\Controller;
 
 use SetCMS\Controller\ControllerViaPSR7;
 use Module\Template\Entity\TemplateEntity;
-use Module\Template\DAO\TemplateCreateDAO;
+use Module\Template\Servant\TemplateSaveServant;
 use Module\Template\View\TemplatePrivateCreateView;
 use Module\Template\Mapper\TemplateFromRequestMapper;
 
@@ -20,7 +20,7 @@ class TemplatePrivateCreateController extends ControllerViaPSR7
     {
         return [
             TemplateFromRequestMapper::class,
-            TemplateCreateDAO::class,
+            TemplateSaveServant::class,
         ];
     }
 
@@ -37,7 +37,7 @@ class TemplatePrivateCreateController extends ControllerViaPSR7
     {
         parent::to($object);
 
-        if ($object instanceof TemplateCreateDAO) {
+        if ($object instanceof TemplateSaveServant) {
             $object->entity = $this->entity;
         }
 

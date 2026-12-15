@@ -17,15 +17,22 @@ class TemplateRetrieveManyByCriteriaDAO extends EntityRetrieveByCriteriaDAO
 
     use \Module\Template\Traits\TemplateDbalDAOTrait;
 
-    public string $slug;
+    public ?string $slug;
+    public ?string $title;
 
+    #[\Override]
     protected function createQb(): DatabaseQueryBuilder
     {
         $qb = parent::createQb();
 
         if (isset($this->slug)) {
-            $qb->andWhere('slug = :slug');
+            $qb->andWhere('slug LIKE :slug');
             $qb->setParameter('slug', $this->slug);
+        }
+
+        if (isset($this->title)) {
+            $qb->andWhere('title LIKE :title');
+            $qb->setParameter('title', $this->title);
         }
 
         return $qb;

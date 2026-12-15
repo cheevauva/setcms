@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace Module\Template\Controller;
 
+use SetCMS\UUID;
 use SetCMS\Controller\ControllerViaPSR7;
+use SetCMS\Request\Mapper\RequestToIdMapper;
 use Module\Template\Entity\TemplateEntity;
-use Module\Template\DAO\TemplateRetrieveManyByCriteriaDAO;
-use Module\Template\DAO\TemplateUpdateDAO;
+use Module\Template\Servant\TemplateGetByIdServant;
+use Module\Template\Servant\TemplateSaveServant;
 use Module\Template\View\TemplatePrivateUpdateView;
 use Module\Template\Mapper\TemplateFromRequestMapper;
 
 class TemplatePrivateUpdateController extends ControllerViaPSR7
 {
 
+    protected UUID $id;
     protected TemplateEntity $entity;
     protected TemplateEntity $newtemplate;
 
@@ -21,9 +24,10 @@ class TemplatePrivateUpdateController extends ControllerViaPSR7
     protected function domainUnits(): array
     {
         return [
+            RequestToIdMapper::class,
             TemplateFromRequestMapper::class,
-            TemplateRetrieveManyByCriteriaDAO::class,
-            TemplateUpdateDAO::class,
+            TemplateGetByIdServant::class,
+            TemplateSaveServant::class,
         ];
     }
 
@@ -40,12 +44,11 @@ class TemplatePrivateUpdateController extends ControllerViaPSR7
     {
         parent::to($object);
 
-        if ($object instanceof TemplateRetrieveManyByCriteriaDAO) {
-            $object->id = $this->newtemplate->id;
-            $object->limit = 1;
+        if ($object instanceof TemplateGetByIdServant) {
+            $object->id = $this->id;
         }
 
-        if ($object instanceof TemplateUpdateDAO) {
+        if ($object instanceof TemplateSaveServant) {
             $entity = $object->entity = $this->entity;
             $entity->template = $this->newtemplate->template;
             $entity->title = $this->newtemplate->title;
@@ -62,12 +65,16 @@ class TemplatePrivateUpdateController extends ControllerViaPSR7
     {
         parent::from($object);
 
-        if ($object instanceof TemplateRetrieveManyByCriteriaDAO) {
-            $this->entity = $object->entityOne;
+        if ($object instanceof TemplateGetByIdServant) {
+            $this->entity = $object->entity;
         }
 
         if ($object instanceof TemplateFromRequestMapper) {
             $this->newtemplate = $object->entity;
+        }
+
+        if ($object instanceof RequestToIdMapper) {
+            $this->id = $object->id;
         }
     }
 }

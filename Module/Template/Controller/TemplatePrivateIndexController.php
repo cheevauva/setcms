@@ -4,23 +4,26 @@ declare(strict_types=1);
 
 namespace Module\Template\Controller;
 
-use SetCMS\Controller\ControllerViaPSR7;
+use Module\Basic\Controller\BasicIndexController;
+use Module\Template\Mapper\TemplateIndexFromRequestMapper;
 use Module\Template\DAO\TemplateRetrieveManyByCriteriaDAO;
 use Module\Template\View\TemplatePrivateIndexView;
 use Module\Template\Entity\TemplateEntity;
 
-class TemplatePrivateIndexController extends ControllerViaPSR7
+/**
+ * @extends BasicIndexController<TemplateEntity>
+ */
+class TemplatePrivateIndexController extends BasicIndexController
 {
 
-    /**
-     * @var TemplateEntity[]
-     */
-    protected array $templates = [];
+    public ?string $slug;
+    public ?string $title;
 
     #[\Override]
     protected function domainUnits(): array
     {
         return [
+            TemplateIndexFromRequestMapper::class,
             TemplateRetrieveManyByCriteriaDAO::class,
         ];
     }
@@ -38,8 +41,9 @@ class TemplatePrivateIndexController extends ControllerViaPSR7
     {
         parent::from($object);
 
-        if ($object instanceof TemplateRetrieveManyByCriteriaDAO) {
-            $this->templates = $object->entities;
+        if ($object instanceof TemplateIndexFromRequestMapper) {
+            $this->title = $object->title;
+            $this->slug = $object->slug;
         }
     }
 
@@ -48,9 +52,9 @@ class TemplatePrivateIndexController extends ControllerViaPSR7
     {
         parent::to($object);
         
-        if ($object instanceof TemplatePrivateIndexView) {
-            $object->templates = $this->templates;
+        if ($object instanceof TemplateRetrieveManyByCriteriaDAO) {
+            $object->title = $this->title;
+            $object->slug = $this->slug;
         }
     }
-
 }
